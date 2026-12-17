@@ -31,21 +31,21 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
   );
 
   const [supplierId, setSupplierId] = useState('SUP-A');
-  const [supplierContact, setSupplierContact] = useState('David Wallace (+1-814-555-0140)');
+  const [supplierContact, setSupplierContact] = useState('David Wallace (+91-80-4110-1400)');
 
-  const [originWarehouseId, setOriginWarehouseId] = useState('WH-SCR-01');
+  const [originWarehouseId, setOriginWarehouseId] = useState('WH-BLR-01');
   const [destinationMode, setDestinationMode] = useState<'warehouse' | 'custom'>('warehouse');
-  const [destinationWarehouseId, setDestinationWarehouseId] = useState('WH-NYC-01');
+  const [destinationWarehouseId, setDestinationWarehouseId] = useState('WH-MYS-01');
   const [customDestName, setCustomDestName] = useState('');
   const [customDestCity, setCustomDestCity] = useState('');
   const [customDestState, setCustomDestState] = useState('');
   const [customDestAddress, setCustomDestAddress] = useState('');
-  const [customDestLat, setCustomDestLat] = useState(40.758);
-  const [customDestLng, setCustomDestLng] = useState(-73.9855);
+  const [customDestLat, setCustomDestLat] = useState(13.9299);
+  const [customDestLng, setCustomDestLng] = useState(75.5681);
 
   const [vehicleRegistration, setVehicleRegistration] = useState('Truck DM-TRK-01');
   const [driverName, setDriverName] = useState('Darryl Philbin');
-  const [driverPhone, setDriverPhone] = useState('+1-570-555-0101');
+  const [driverPhone, setDriverPhone] = useState('+91-98450-10101');
 
   const nowLocal = new Date(Date.now() + 15 * 60000);
   const defaultExpected = new Date(Date.now() + 5 * 3600000);
@@ -378,13 +378,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                       required
                       value={customDestCity}
                       onChange={(e) => setCustomDestCity(e.target.value)}
-                      placeholder="City (e.g. Albany)"
+                      placeholder="City (e.g. Shivamogga)"
                       className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
                     />
                     <input
                       value={customDestState}
                       onChange={(e) => setCustomDestState(e.target.value)}
-                      placeholder="State (e.g. NY)"
+                      placeholder="State (e.g. KA)"
                       className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
                     />
                   </div>

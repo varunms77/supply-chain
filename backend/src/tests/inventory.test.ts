@@ -90,14 +90,14 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
     const drv = await apiJson('/api/inventory', {}, driverToken);
     assert.equal(drv.status, 403);
 
-    // 3. Warehouse operator (WH-SCR-01) sees only WH-SCR-01 items and gets 403 for WH-NYC-01
+    // 3. Warehouse operator (WH-BLR-01) sees only WH-BLR-01 items and gets 403 for WH-MYS-01
     const whList = await apiJson('/api/inventory', {}, warehouseOpToken);
     assert.equal(whList.status, 200);
     assert.ok(whList.body.data.items.length > 0);
     for (const item of whList.body.data.items) {
-      assert.equal(item.warehouseId, 'WH-SCR-01');
+      assert.equal(item.warehouseId, 'WH-BLR-01');
     }
-    const whForbidden = await apiJson('/api/inventory?warehouseId=WH-NYC-01', {}, warehouseOpToken);
+    const whForbidden = await apiJson('/api/inventory?warehouseId=WH-MYS-01', {}, warehouseOpToken);
     assert.equal(whForbidden.status, 403);
 
     // 4. Dispatcher can read inventory & run simulator, but CANNOT adjust stock or approve recommendations
@@ -110,7 +110,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
         method: 'POST',
         body: JSON.stringify({
           productId: 'PRD-A4-COPY',
-          warehouseId: 'WH-SCR-01',
+          warehouseId: 'WH-BLR-01',
           type: 'consumption',
           quantity: 5,
           reason: 'Unauthorized test',
@@ -134,7 +134,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           productCategory: 'Technical Print',
           sku: 'DM-PLT-36',
           unit: 'rolls',
-          warehouseId: 'WH-SCR-01',
+          warehouseId: 'WH-BLR-01',
           currentStock: 80,
           reservedStock: 10,
           reorderLevel: 50,
@@ -156,7 +156,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
         method: 'POST',
         body: JSON.stringify({
           productId: 'PRD-NEW-BLUE',
-          warehouseId: 'WH-SCR-01',
+          warehouseId: 'WH-BLR-01',
           type: 'consumption',
           quantity: 15,
           reason: 'Architectural client order fulfillment',
@@ -173,7 +173,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       '/api/inventory/PRD-NEW-BLUE',
       {
         method: 'PATCH',
-        body: JSON.stringify({ warehouseId: 'WH-SCR-01', reorderLevel: 60 }),
+        body: JSON.stringify({ warehouseId: 'WH-BLR-01', reorderLevel: 60 }),
       },
       warehouseOpToken
     );
@@ -182,7 +182,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
 
     // Verify audit history & insufficient-history warning on new product
     const detailRes = await apiJson(
-      '/api/inventory/PRD-NEW-BLUE?warehouseId=WH-SCR-01',
+      '/api/inventory/PRD-NEW-BLUE?warehouseId=WH-BLR-01',
       {},
       warehouseOpToken
     );
@@ -197,7 +197,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
         method: 'POST',
         body: JSON.stringify({
           productId: 'PRD-A4-COPY',
-          warehouseId: 'WH-SCR-01',
+          warehouseId: 'WH-BLR-01',
           horizons: [7, 14, 30],
         }),
       },
@@ -218,9 +218,9 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
     try {
       await waitForSocketEvent(socket, 'connect');
 
-      // 1. Verify A4 Copy Paper at Scranton Warehouse starts with 100 current, 10 reserved, 90 available, 50 incoming (DM-SHP-1017)
+      // 1. Verify A4 Copy Paper at Bengaluru Central Warehouse starts with 100 current, 10 reserved, 90 available, 50 incoming (DM-SHP-1017)
       const a4Before = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         adminToken
       );
@@ -240,7 +240,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
         {
           method: 'POST',
           body: JSON.stringify({
-            orderReference: 'PO-SCR-TEST-200',
+            orderReference: 'PO-BLR-TEST-200',
             product: {
               name: 'A4 Copy Paper',
               category: 'Office Copy',
@@ -251,11 +251,11 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
             unit: 'boxes',
             priority: 'express',
             supplierId: 'SUP-A',
-            originWarehouseId: 'WH-EWR-01',
-            destinationWarehouseId: 'WH-SCR-01',
+            originWarehouseId: 'WH-TMK-01',
+            destinationWarehouseId: 'WH-BLR-01',
             vehicleRegistration: 'Truck DM-TRK-05',
             driverName: 'Lonny Collins',
-            driverPhone: '+1-570-555-0104',
+            driverPhone: '+91-98450-10104',
             dispatchDate: new Date().toISOString(),
             expectedDelivery: new Date(Date.now() + 36 * 3600000).toISOString(),
           }),
@@ -267,7 +267,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       await invUpdatePromise;
 
       const a4AfterCreate = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         adminToken
       );
@@ -285,7 +285,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       );
       assert.equal(cancelRes.status, 200);
       const a4AfterCancel = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         adminToken
       );
@@ -299,7 +299,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           method: 'POST',
           body: JSON.stringify({
             delayMinutes: 2880, // +2 days delay
-            reason: 'I-80 winter storm delays inbound replenishment',
+            reason: 'NH-48 monsoon landslide delays inbound replenishment near Tumakuru',
           }),
         },
         dispatcherToken
@@ -307,14 +307,14 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       assert.equal(delayRes.status, 200);
       await riskEvtPromise;
 
-      // 4. Run 7-Tool Inventory Agent on PRD-A4-COPY @ WH-SCR-01
+      // 4. Run 7-Tool Inventory Agent on PRD-A4-COPY @ WH-BLR-01
       const agentRes = await apiJson(
         '/api/inventory/agent/analyze',
         {
           method: 'POST',
           body: JSON.stringify({
             productId: 'PRD-A4-COPY',
-            warehouseId: 'WH-SCR-01',
+            warehouseId: 'WH-BLR-01',
             prompt: 'Analyze A4 Copy Paper shortage after shipment delay',
           }),
         },
@@ -342,7 +342,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           body: JSON.stringify({
             approvedQuantity: 420,
             supplierId: 'SUP-D',
-            notes: 'Approved expedited restock from Prince Family Paper Reserve',
+            notes: 'Approved expedited restock from Malnad Agro-Pulp & Paper Reserve',
           }),
         },
         adminToken
@@ -359,7 +359,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           method: 'PATCH',
           body: JSON.stringify({
             status: 'Delivered',
-            location: 'Scranton Warehouse Dock 1',
+            location: 'Bengaluru Central Warehouse Dock 1',
           }),
         },
         adminToken
@@ -367,7 +367,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       assert.equal(delivRes.status, 200);
 
       const beforeConfirm = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         warehouseOpToken
       );
@@ -382,7 +382,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           body: JSON.stringify({
             shipmentId: 'DM-SHP-1017',
             receivedQuantity: 48,
-            warehouseId: 'WH-SCR-01',
+            warehouseId: 'WH-BLR-01',
             notes: '2 boxes damaged in transit',
           }),
         },
@@ -402,7 +402,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           body: JSON.stringify({
             shipmentId: 'DM-SHP-1017',
             receivedQuantity: 48,
-            warehouseId: 'WH-SCR-01',
+            warehouseId: 'WH-BLR-01',
           }),
         },
         warehouseOpToken
@@ -411,7 +411,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       assert.equal(receipt2.body.data.duplicate, true);
 
       const afterDup = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         warehouseOpToken
       );
@@ -424,7 +424,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
           method: 'POST',
           body: JSON.stringify({
             productId: 'PRD-A4-COPY',
-            warehouseId: 'WH-SCR-01',
+            warehouseId: 'WH-BLR-01',
             demandIncreasePct: 30,
             shipmentDelayDays: 3,
             supplierCannotDeliver: true,
@@ -438,7 +438,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
       assert.ok(simRes.body.data.simulatedOutcome.recommendedCorrectiveAction.length > 10);
 
       const afterSim = await apiJson(
-        '/api/inventory/PRD-A4-COPY?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY?warehouseId=WH-BLR-01',
         {},
         adminToken
       );
@@ -446,7 +446,7 @@ describe('PaperFlow AI Checkpoint 2 — Inventory Predictor, ML Forecast, Agent 
 
       // Verify DemandHistory & Audit Trail persisted
       const histRes = await apiJson(
-        '/api/inventory/PRD-A4-COPY/history?warehouseId=WH-SCR-01',
+        '/api/inventory/PRD-A4-COPY/history?warehouseId=WH-BLR-01',
         {},
         adminToken
       );

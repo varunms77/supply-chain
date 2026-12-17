@@ -69,9 +69,9 @@ export const LoginPage: React.FC = () => {
             Real-Time Shipment Tracking & Fleet Visibility
           </h1>
           <p className="text-sm sm:text-base text-navy-200 leading-relaxed">
-            Monitor every paper shipment from Scranton dispatch to final customer dock with
-            live Socket.IO telemetry, dual-mode GPS tracking, automated delay detection, and
-            zero-refresh operational dashboards.
+            Monitor every paper shipment from Bengaluru dispatch across Karnataka to final
+            customer dock with live Socket.IO telemetry, dual-mode GPS tracking, automated
+            delay detection, and zero-refresh operational dashboards.
           </p>
         </div>
 
@@ -202,7 +202,7 @@ export const LoginPage: React.FC = () => {
                 >
                   <option value="dispatcher">Dispatcher (Fleet Operations)</option>
                   <option value="warehouse_operator">
-                    Warehouse Operator (Scranton WH-SCR-01)
+                    Warehouse Operator (Bengaluru WH-BLR-01)
                   </option>
                   <option value="driver">Driver (Assigned Route & Live GPS)</option>
                 </select>

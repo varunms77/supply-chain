@@ -56,41 +56,51 @@ function interpolateWaypoints(points: LatLng[], stepsPerSegment = 10): [number, 
 }
 
 const KNOWN_CORRIDOR_WAYPOINTS: Record<string, LatLng[]> = {
-  'Scranton->New York': [
-    { lat: 41.4089, lng: -75.6624 },
-    { lat: 41.2459, lng: -75.3492 }, // Tobyhanna / I-380
-    { lat: 40.9854, lng: -75.1946 }, // Stroudsburg / I-80
-    { lat: 40.8842, lng: -74.5446 }, // Dover NJ / I-80
-    { lat: 40.7895, lng: -74.0565 }, // Secaucus NJ
-    { lat: 40.7128, lng: -74.006 }, // New York
+  'Bengaluru->Mysuru': [
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
+    { lat: 12.7999, lng: 77.4114 }, // Bidadi / NH-275
+    { lat: 12.7199, lng: 77.2814 }, // Ramanagara
+    { lat: 12.5836, lng: 77.0434 }, // Maddur
+    { lat: 12.5218, lng: 76.8951 }, // Mandya
+    { lat: 12.3526, lng: 76.6122 }, // Hebbal Ind. Estate, Mysuru
   ],
-  'Scranton->Philadelphia': [
-    { lat: 41.4089, lng: -75.6624 },
-    { lat: 41.0534, lng: -75.7749 }, // Hazleton / I-476
-    { lat: 40.6084, lng: -75.4902 }, // Allentown
-    { lat: 40.1215, lng: -75.3399 }, // Norristown
-    { lat: 39.9526, lng: -75.1652 }, // Philadelphia
+  'Bengaluru->Hubballi': [
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
+    { lat: 13.3379, lng: 77.1173 }, // Tumakuru / NH-48
+    { lat: 14.2251, lng: 76.398 }, // Chitradurga
+    { lat: 14.4644, lng: 75.9218 }, // Davanagere
+    { lat: 14.7955, lng: 75.4003 }, // Haveri
+    { lat: 15.3647, lng: 75.124 }, // Tarihal, Hubballi
   ],
-  'Scranton->Stamford': [
-    { lat: 41.4089, lng: -75.6624 },
-    { lat: 41.3204, lng: -74.8013 }, // Milford PA / I-84
-    { lat: 41.5034, lng: -74.0104 }, // Newburgh NY
-    { lat: 41.3948, lng: -73.454 }, // Danbury CT
-    { lat: 41.0534, lng: -73.5387 }, // Stamford CT
+  'Bengaluru->Mangaluru': [
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
+    { lat: 13.0996, lng: 77.3886 }, // Nelamangala / NH-75
+    { lat: 13.0033, lng: 76.1004 }, // Hassan
+    { lat: 12.9442, lng: 75.7866 }, // Sakleshpur
+    { lat: 12.8919, lng: 75.0355 }, // Bantwal
+    { lat: 12.9592, lng: 74.8124 }, // Baikampady, Mangaluru
   ],
-  'Scranton->Boston': [
-    { lat: 41.4089, lng: -75.6624 },
-    { lat: 41.5034, lng: -74.0104 }, // Newburgh
-    { lat: 41.7658, lng: -72.6734 }, // Hartford CT
-    { lat: 42.2626, lng: -71.8023 }, // Worcester MA
-    { lat: 42.3601, lng: -71.0589 }, // Boston MA
+  'Bengaluru->Kalaburagi': [
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
+    { lat: 14.2251, lng: 76.398 }, // Chitradurga
+    { lat: 15.1394, lng: 76.9214 }, // Ballari
+    { lat: 16.212, lng: 77.3439 }, // Raichur
+    { lat: 16.759, lng: 77.1376 }, // Yadgir
+    { lat: 17.3297, lng: 76.8343 }, // Nandur Ind. Area, Kalaburagi
   ],
-  'Scranton->Buffalo': [
-    { lat: 41.4089, lng: -75.6624 },
-    { lat: 42.0987, lng: -75.918 }, // Binghamton NY
-    { lat: 42.444, lng: -76.5019 }, // Ithaca NY
-    { lat: 43.1566, lng: -77.6088 }, // Rochester NY
-    { lat: 42.8864, lng: -78.8784 }, // Buffalo NY
+  'Bengaluru->Belagavi': [
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
+    { lat: 13.3379, lng: 77.1173 }, // Tumakuru
+    { lat: 14.4644, lng: 75.9218 }, // Davanagere
+    { lat: 15.3647, lng: 75.124 }, // Hubballi
+    { lat: 15.4589, lng: 75.0078 }, // Dharwad
+    { lat: 15.8297, lng: 74.4977 }, // Udyambag, Belagavi
+  ],
+  'Tumakuru->Bengaluru': [
+    { lat: 13.4126, lng: 77.0439 }, // Vasanthanarasapura, Tumakuru
+    { lat: 13.2377, lng: 77.2454 }, // Dobbaspet / NH-48
+    { lat: 13.0996, lng: 77.3886 }, // Nelamangala
+    { lat: 13.0285, lng: 77.5197 }, // Peenya, Bengaluru
   ],
 };
 

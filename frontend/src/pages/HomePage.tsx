@@ -241,15 +241,15 @@ export const HomePage: React.FC = () => {
                       <div className="text-[10px] font-bold uppercase text-slate-400">
                         Origin Hub
                       </div>
-                      <div className="font-bold text-navy-900 mt-0.5">Scranton, PA</div>
-                      <div className="text-[11px] text-slate-500">WH-SCR-01</div>
+                      <div className="font-bold text-navy-900 mt-0.5">Bengaluru, KA</div>
+                      <div className="text-[11px] text-slate-500">WH-BLR-01</div>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                       <div className="text-[10px] font-bold uppercase text-slate-400">
                         Destination
                       </div>
-                      <div className="font-bold text-navy-900 mt-0.5">New York, NY</div>
-                      <div className="text-[11px] text-slate-500">WH-NYC-01</div>
+                      <div className="font-bold text-navy-900 mt-0.5">Mysuru, KA</div>
+                      <div className="text-[11px] text-slate-500">WH-MYS-01</div>
                     </div>
                   </div>
 
@@ -275,7 +275,7 @@ export const HomePage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Boxes className="w-4 h-4 text-navy-800" />
                       <span className="font-bold text-navy-900">
-                        A4 Copy Paper @ WH-SCR-01
+                        A4 Copy Paper @ WH-BLR-01
                       </span>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">

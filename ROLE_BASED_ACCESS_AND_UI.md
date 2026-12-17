@@ -12,8 +12,8 @@ This document defines the **UI visibility**, **API authorization**, **field-leve
 | **Admin (Alt)** | Michael Scott | `michael.scott@dundermifflin.com` | `dundermifflin123` | Full executive & system-wide access |
 | **Dispatcher** | PaperFlow Dispatcher | `dispatcher@paperflow.ai` | `Dispatch@123` | Fleet dispatch, Mode B simulation, What-If simulator, read-only inventory visibility |
 | **Dispatcher (Alt)** | Dwight Schrute | `dwight.schrute@dundermifflin.com` | `dundermifflin123` | Fleet dispatch & operational control |
-| **Warehouse Operator** | Scranton Warehouse Ops | `operator@paperflow.ai` | `Warehouse@123` | Assigned warehouse (`WH-SCR-01`) inventory, receipts & adjustments only |
-| **Warehouse Operator (Alt)** | Erin Hannon | `erin.hannon@dundermifflin.com` | `dundermifflin123` | Assigned warehouse (`WH-SCR-01`) operations |
+| **Warehouse Operator** | Bengaluru Warehouse Ops | `operator@paperflow.ai` | `Warehouse@123` | Assigned warehouse (`WH-BLR-01`) inventory, receipts & adjustments only |
+| **Warehouse Operator (Alt)** | Erin Hannon | `erin.hannon@dundermifflin.com` | `dundermifflin123` | Assigned warehouse (`WH-BLR-01`) operations |
 | **Driver** | PaperFlow Driver | `driver@paperflow.ai` | `Driver@123` | Assigned loads only (`DRV-001`) + Mode A Real GPS (no inventory access) |
 | **Driver (Alt)** | Darryl Philbin | `darryl.philbin@dundermifflin.com` | `dundermifflin123` | Assigned loads only (`DRV-001`) |
 
@@ -21,14 +21,14 @@ This document defines the **UI visibility**, **API authorization**, **field-leve
 
 ## 2. UI Views & Feature Visibility Matrix
 
-| Feature / UI Element | Admin | Dispatcher | Warehouse Operator (`WH-SCR-01`) | Driver (`DRV-001`) |
+| Feature / UI Element | Admin | Dispatcher | Warehouse Operator (`WH-BLR-01`) | Driver (`DRV-001`) |
 |---|---|---|---|---|
 | **Landing Page (`/home` or unauthenticated `/`)** | PaperFlow AI Landing Page | PaperFlow AI Landing Page | PaperFlow AI Landing Page | PaperFlow AI Landing Page |
 | **Workspace Home (authenticated `/`)** | Control Tower Dashboard | Dispatch Operations Console | Redirects to Inventory Predictor (`/inventory`) | Driver Route Console |
 | **Shipments Registry (`/shipments`)** | All fleet shipments | All fleet shipments | Inbound & operational shipments | Assigned deliveries only |
-| **Inventory Predictor (`/inventory`)** | All warehouses, ML forecasts, What-If Simulator, Agent & Approvals | Read-only inventory, forecasts, incoming shipments, What-If Simulator | Assigned warehouse (`WH-SCR-01`) stock, receipts & adjustments | **Blocked (`403` / Hidden)** |
+| **Inventory Predictor (`/inventory`)** | All warehouses, ML forecasts, What-If Simulator, Agent & Approvals | Read-only inventory, forecasts, incoming shipments, What-If Simulator | Assigned warehouse (`WH-BLR-01`) stock, receipts & adjustments | **Blocked (`403` / Hidden)** |
 | **Approve / Reject Reorder Recommendations** | Visible & Enabled | Hidden (`403` on API) | Hidden (`403` on API) | Hidden (`403` on API) |
-| **Record Stock Consumption / Adjustments / Receipts** | Visible & Enabled | Hidden (`403` on API) | Visible & Enabled (`WH-SCR-01` only) | Hidden (`403` on API) |
+| **Record Stock Consumption / Adjustments / Receipts** | Visible & Enabled | Hidden (`403` on API) | Visible & Enabled (`WH-BLR-01` only) | Hidden (`403` on API) |
 | **Create Shipment & Mode B Demo Simulator** | Visible & Enabled | Visible & Enabled | Hidden | Hidden |
 | **Mode A – Real Device GPS Sharing** | Visible on Shipment Details | Hidden | Hidden | Prominent on Driver Console & Details |
 | **Admin Status Correction Override** | Enabled | Hidden (`403`) | Hidden (`403`) | Hidden (`403`) |

@@ -81,7 +81,7 @@ export const InventoryPage: React.FC = () => {
   // Selected product for Forecast chart + Simulator
   const [selectedKey, setSelectedKey] = useState<{ productId: string; warehouseId: string }>({
     productId: 'PRD-A4-COPY',
-    warehouseId: 'WH-SCR-01',
+    warehouseId: 'WH-BLR-01',
   });
   const [horizonDays, setHorizonDays] = useState<7 | 14 | 30>(14);
   const [selectedForecast, setSelectedForecast] = useState<StockForecast | null>(null);

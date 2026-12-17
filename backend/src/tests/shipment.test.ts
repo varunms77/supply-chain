@@ -152,11 +152,11 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
             unit: 'boxes',
             priority: 'express',
             supplierId: 'SUP-A',
-            originWarehouseId: 'WH-SCR-01',
-            destinationWarehouseId: 'WH-NYC-01',
+            originWarehouseId: 'WH-BLR-01',
+            destinationWarehouseId: 'WH-MYS-01',
             vehicleRegistration: 'Truck DM-TRK-01',
             driverName: 'Darryl Philbin',
-            driverPhone: '+1-570-555-0101',
+            driverPhone: '+91-98450-10101',
             dispatchDate: new Date().toISOString(),
             expectedDelivery: new Date(Date.now() + 4 * 3600000).toISOString(),
             internalNotes: 'CONFIDENTIAL_INTERNAL_TEST_NOTE',
@@ -272,7 +272,7 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
           method: 'PATCH',
           body: JSON.stringify({
             status: 'Delivered',
-            location: 'New York Distribution Center Dock 2',
+            location: 'Mysuru Distribution Center Dock 2',
             notes: 'Signed by warehouse manager',
           }),
         },
@@ -325,8 +325,8 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
       {
         method: 'PATCH',
         body: JSON.stringify({
-          lat: 41.0215,
-          lng: -74.6821,
+          lat: 12.6819,
+          lng: 77.1214,
           accuracy: 8,
           speed: 74.5,
           heading: 105,
@@ -338,14 +338,14 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
     assert.equal(gpsRes.status, 200);
     assert.equal(gpsRes.body.data.shipment.trackingMode, 'real_gps');
     assert.equal(gpsRes.body.data.shipment.currentLocation.source, 'real_gps');
-    assert.equal(gpsRes.body.data.shipment.currentLocation.lat, 41.0215);
+    assert.equal(gpsRes.body.data.shipment.currentLocation.lat, 12.6819);
 
     // 2. Driver cannot push Real GPS update to shipment assigned to another driver (DM-SHP-1002 -> Roy Anderson)
     const forbiddenGps = await apiJson(
       '/api/shipments/DM-SHP-1002/location',
       {
         method: 'PATCH',
-        body: JSON.stringify({ lat: 40.5, lng: -75.2, source: 'real_gps' }),
+        body: JSON.stringify({ lat: 14.2251, lng: 76.398, source: 'real_gps' }),
       },
       driverToken
     );
@@ -372,7 +372,7 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
           status: 'In Transit',
           isCorrection: true,
           correctionReason: 'Dock scan error — pallet still on truck',
-          location: 'Secaucus NJ',
+          location: 'Mandya KA',
         }),
       },
       adminToken

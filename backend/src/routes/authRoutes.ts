@@ -133,7 +133,7 @@ router.post(
       role === 'warehouse_operator'
         ? warehouseIds && warehouseIds.length > 0
           ? warehouseIds
-          : ['WH-SCR-01']
+          : ['WH-BLR-01']
         : undefined;
 
     const user = await User.create({

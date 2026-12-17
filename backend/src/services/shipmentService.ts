@@ -131,15 +131,17 @@ export async function createShipment(
         coordinates: originDoc.coordinates,
       }
     : {
-        warehouseId: input.originWarehouseId || 'WH-SCR-01',
-        name: input.originName || 'Scranton Warehouse',
-        code: 'SCR-01',
-        city: input.originCity || 'Scranton',
-        state: input.originState || 'PA',
-        address: input.originAddress || '1725 Slough Avenue, Scranton, PA',
+        warehouseId: input.originWarehouseId || 'WH-BLR-01',
+        name: input.originName || 'Bengaluru Central Warehouse',
+        code: 'BLR-01',
+        city: input.originCity || 'Bengaluru',
+        state: input.originState || 'KA',
+        address:
+          input.originAddress ||
+          'Plot 42, Peenya Industrial Area Phase II, Bengaluru, Karnataka 560058',
         coordinates: {
-          lat: input.originLat ?? 41.4089,
-          lng: input.originLng ?? -75.6624,
+          lat: input.originLat ?? 13.0285,
+          lng: input.originLng ?? 77.5197,
         },
       };
 
@@ -161,15 +163,17 @@ export async function createShipment(
       }
     : {
         warehouseId: input.destinationWarehouseId,
-        name: input.destinationName || 'New York Distribution Center',
+        name: input.destinationName || 'Mysuru Distribution Center',
         type: input.destinationType || 'customer',
-        city: input.destinationCity || 'New York',
-        state: input.destinationState || 'NY',
-        address: input.destinationAddress || '450 Lexington Ave, New York, NY',
+        city: input.destinationCity || 'Mysuru',
+        state: input.destinationState || 'KA',
+        address:
+          input.destinationAddress ||
+          'Hebbal Industrial Estate, Ring Road, Mysuru, Karnataka 570016',
         contactName: input.destinationContact,
         coordinates: {
-          lat: input.destinationLat ?? 40.7128,
-          lng: input.destinationLng ?? -74.006,
+          lat: input.destinationLat ?? 12.3526,
+          lng: input.destinationLng ?? 76.6122,
         },
       };
 

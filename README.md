@@ -110,7 +110,7 @@ See [`ROLE_BASED_ACCESS_AND_UI.md`](./ROLE_BASED_ACCESS_AND_UI.md) for the compl
 |---|---|---|---|
 | **Admin** | `admin@paperflow.ai` / `Admin@123` | `michael.scott@dundermifflin.com` / `dundermifflin123` | Full fleet control, SLA overrides, all warehouses, ML forecasts, Agent & procurement approvals |
 | **Dispatcher** | `dispatcher@paperflow.ai` / `Dispatch@123` | `dwight.schrute@dundermifflin.com` / `dundermifflin123` | Create shipments, Mode B GPS simulation, read-only inventory/forecasts, What-If Simulator |
-| **Warehouse Operator** | `operator@paperflow.ai` / `Warehouse@123` | `erin.hannon@dundermifflin.com` / `dundermifflin123` | Scoped to assigned warehouse (`WH-SCR-01`); record stock adjustments & confirm receipts |
+| **Warehouse Operator** | `operator@paperflow.ai` / `Warehouse@123` | `erin.hannon@dundermifflin.com` / `dundermifflin123` | Scoped to assigned warehouse (`WH-BLR-01`, Bengaluru); record stock adjustments & confirm receipts |
 | **Driver (Mode A GPS)** | `driver@paperflow.ai` / `Driver@123` | `darryl.philbin@dundermifflin.com` / `dundermifflin123` | Assigned loads (`DRV-001`) + real browser GPS sharing; **blocked from inventory** |
 
 ---
@@ -193,7 +193,7 @@ Every client authenticates via `socket.handshake.auth.token` and receives room-s
 ## End-to-End Demo Flow (Checkpoint 1 + Checkpoint 2)
 
 1. Sign in as **Admin** (`admin@paperflow.ai` / `Admin@123`).
-2. Open **Inventory Predictor (`/inventory`)** and inspect **A4 Copy Paper (`DM-PPR-A4`)** at **Scranton Warehouse (`WH-SCR-01`)**: `100` current boxes, `10` reserved (`90` available), `40 boxes/day` forecast demand, `5`-day supplier lead time, and inbound shipment `DM-SHP-1017` (`50` boxes expected in 48h).
+2. Open **Inventory Predictor (`/inventory`)** and inspect **A4 Copy Paper (`DM-PPR-A4`)** at **Bengaluru Central Warehouse (`WH-BLR-01`)**: `100` current boxes, `10` reserved (`90` available), `40 boxes/day` forecast demand, `5`-day supplier lead time, and inbound shipment `DM-SHP-1017` (`50` boxes expected in 48h from Tumakuru Cross-Dock `WH-TMK-01`).
 3. In the **Demo Control Panel** or shipment view, trigger a delay on `DM-SHP-1017`.
 4. Observe Checkpoint 2 automatically recalculate stock projections, raise stockout risk alerts, and update the UI in real time via Socket.IO.
 5. Run **Inventory Agent Analysis** to inspect the 7-tool reasoning trace and supplier comparison, then approve the generated reorder recommendation (Admin-only) to create a `ReplenishmentRequest`.

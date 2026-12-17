@@ -334,7 +334,7 @@ export async function confirmShipmentReceipt(
   }
 
   const targetWarehouseId =
-    input.warehouseId || shipment.destination?.warehouseId || 'WH-SCR-01';
+    input.warehouseId || shipment.destination?.warehouseId || 'WH-BLR-01';
   assertWarehouseAccess(actor, targetWarehouseId);
 
   const idempotencyKey = `receipt:${shipment.shipmentId}`;

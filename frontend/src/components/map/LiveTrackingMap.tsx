@@ -152,7 +152,7 @@ export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [41.1, -74.9],
+      center: [14.2, 76.3],
       zoom: 7,
       zoomControl: true,
     });
