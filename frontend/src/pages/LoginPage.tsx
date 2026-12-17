@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FileText, Lock, Mail, Globe, Loader2, Shield, Truck, UserCog } from 'lucide-react';
+import { FileText, Lock, Mail, Globe, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('michael.scott@dundermifflin.com');
-  const [password, setPassword] = useState('dundermifflin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -17,21 +17,6 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      navigate('/');
-    } catch (err: any) {
-      setError(err.message || 'Sign in failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const quickLogin = async (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('dundermifflin123');
-    setError('');
-    setLoading(true);
-    try {
-      await login(demoEmail, 'dundermifflin123');
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Sign in failed');
@@ -108,6 +93,7 @@ export const LoginPage: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@company.com"
                   className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:outline-none"
                 />
               </div>
@@ -124,6 +110,7 @@ export const LoginPage: React.FC = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
                   className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:outline-none"
                 />
               </div>
@@ -138,73 +125,6 @@ export const LoginPage: React.FC = () => {
               Sign In to Control Tower
             </button>
           </form>
-
-          <div className="pt-4 border-t border-slate-200 space-y-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              1-Click Hackathon Demo Accounts
-            </div>
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => quickLogin('michael.scott@dundermifflin.com')}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-navy-50 hover:border-navy-200 text-left transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Shield className="w-4 h-4 text-navy-700" />
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Michael Scott</div>
-                    <div className="text-[11px] text-slate-500">
-                      michael.scott@dundermifflin.com
-                    </div>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-navy-900 text-white text-[10px] font-bold uppercase">
-                  Admin
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => quickLogin('dwight.schrute@dundermifflin.com')}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-navy-50 hover:border-navy-200 text-left transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <UserCog className="w-4 h-4 text-sky-700" />
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Dwight Schrute</div>
-                    <div className="text-[11px] text-slate-500">
-                      dwight.schrute@dundermifflin.com
-                    </div>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-900 text-[10px] font-bold uppercase">
-                  Dispatcher
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => quickLogin('darryl.philbin@dundermifflin.com')}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-navy-50 hover:border-navy-200 text-left transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Truck className="w-4 h-4 text-emerald-700" />
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Darryl Philbin</div>
-                    <div className="text-[11px] text-slate-500">
-                      darryl.philbin@dundermifflin.com
-                    </div>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold uppercase">
-                  Driver (Mode A)
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
