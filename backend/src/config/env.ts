@@ -11,6 +11,12 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   databaseUrl:
     process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/paperflow_ai',
+  supabaseUrl:
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+  supabasePublishableKey:
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    '',
   useEmbeddedPgFallback: process.env.USE_EMBEDDED_PG_FALLBACK !== 'false',
   pgliteDataDir: process.env.PGLITE_DATA_DIR || '',
   jwtSecret: process.env.JWT_SECRET || 'paperflow-ai-dunder-mifflin-dev-secret-key-2026',

@@ -14,6 +14,8 @@
 - `PORT=5000`
 - `NODE_ENV=development`
 - `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/paperflow_ai`
+- `SUPABASE_URL=https://your-project-ref.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key`
 - `USE_EMBEDDED_PG_FALLBACK=true`
 - `PGLITE_DATA_DIR=.pglite-data`
 - `JWT_SECRET=<your-secret>`
@@ -27,6 +29,13 @@
 ### Frontend (`frontend/.env`)
 - `VITE_API_BASE_URL=http://localhost:5000`
 - `VITE_SOCKET_URL=http://localhost:5000`
+- `NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key`
+
+## Supabase Setup & Demo Seed Data
+
+1. Paste and run [supabase/schema_and_seed.sql](./supabase/schema_and_seed.sql) in your **Supabase SQL Editor** to create all 7 tables (`users`, `suppliers`, `warehouses`, `vehicles`, `drivers`, `shipments`, `notifications`), indexes, RLS, and 16 Dunder Mifflin demo shipments.
+2. Set your Supabase PostgreSQL URI (`Settings → Database → Connection string`) as `DATABASE_URL` in `backend/.env` (SSL is enabled automatically for Supabase hosts) and run `npm run seed` if you want to seed programmatically.
 
 ## Running the Application
 

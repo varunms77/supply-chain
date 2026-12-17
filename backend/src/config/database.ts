@@ -40,10 +40,15 @@ export async function execSql(sql: string): Promise<void> {
 }
 
 export async function connectDatabase(): Promise<void> {
+  const isSupabaseDb =
+    env.databaseUrl.includes('supabase.co') ||
+    env.databaseUrl.includes('supabase.com');
+
   const pool = new Pool({
     connectionString: env.databaseUrl,
-    connectionTimeoutMillis: 2500,
+    connectionTimeoutMillis: 4000,
     max: 15,
+    ssl: isSupabaseDb ? { rejectUnauthorized: false } : undefined,
   });
 
   try {
