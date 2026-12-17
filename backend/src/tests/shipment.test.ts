@@ -448,4 +448,42 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
     assert.ok(adminDetail.body.data.shipment.supplier.email);
     assert.ok(adminDetail.body.data.shipment.internalNotes);
   });
+
+  it('supports user registration, duplicate prevention, and trimmed/case-insensitive login', async () => {
+    const regRes = await apiJson('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Jim Halpert',
+        email: '  Jim.Halpert@DunderMifflin.com ',
+        password: 'paperpassword123',
+        role: 'dispatcher',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    assert.ok(regRes.body.data.token);
+    assert.equal(regRes.body.data.user.email, 'jim.halpert@dundermifflin.com');
+    assert.equal(regRes.body.data.user.role, 'dispatcher');
+
+    // Duplicate registration returns 409
+    const dupRes = await apiJson('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Jim Halpert',
+        email: 'jim.halpert@dundermifflin.com',
+        password: 'paperpassword123',
+      }),
+    });
+    assert.equal(dupRes.status, 409);
+
+    // Login with mixed-case / whitespace email succeeds
+    const loginRes = await apiJson('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: ' JIM.HALPERT@dundermifflin.com ',
+        password: 'paperpassword123',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
+    assert.ok(loginRes.body.data.token);
+  });
 });

@@ -12,32 +12,9 @@ import { gpsSimulationService } from '../services/gpsSimulationService';
 import { computeDelayEvaluation } from '../services/delayDetectionService';
 import { DelayStatus, DeliveryPriority, ShipmentStatus } from '../types/shipment';
 
-export async function seedDatabase(options: { forceReset?: boolean } = {}) {
-  const existingShipments = await Shipment.countDocuments();
-  if (existingShipments > 0 && !options.forceReset) {
-    return {
-      seeded: false,
-      shipments: existingShipments,
-      message: 'Database already contains shipment records.',
-    };
-  }
-
-  if (options.forceReset) {
-    gpsSimulationService.stopAll();
-    // Delete child tables before parent tables to satisfy PostgreSQL foreign keys
-    await Notification.deleteMany();
-    await Shipment.deleteMany();
-    await Driver.deleteMany();
-    await Vehicle.deleteMany();
-    await Warehouse.deleteMany();
-    await Supplier.deleteMany();
-    await User.deleteMany();
-  }
-
+export async function ensureDefaultUsers() {
   const passwordHash = await bcrypt.hash('dundermifflin123', 10);
-
-  // 1. Seed Users (Admin, Dispatcher, Driver)
-  await User.insertMany([
+  await User.ensureSeeded([
     {
       email: 'michael.scott@dundermifflin.com',
       passwordHash,
@@ -61,6 +38,33 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
       active: true,
     },
   ]);
+}
+
+export async function seedDatabase(options: { forceReset?: boolean } = {}) {
+  const existingShipments = await Shipment.countDocuments();
+  if (existingShipments > 0 && !options.forceReset) {
+    await ensureDefaultUsers();
+    return {
+      seeded: false,
+      shipments: existingShipments,
+      message: 'Database already contains shipment records.',
+    };
+  }
+
+  if (options.forceReset) {
+    gpsSimulationService.stopAll();
+    // Delete child tables before parent tables to satisfy PostgreSQL foreign keys
+    await Notification.deleteMany();
+    await Shipment.deleteMany();
+    await Driver.deleteMany();
+    await Vehicle.deleteMany();
+    await Warehouse.deleteMany();
+    await Supplier.deleteMany();
+    await User.deleteMany();
+  }
+
+  // 1. Seed Users (Admin, Dispatcher, Driver)
+  await ensureDefaultUsers();
 
   // 2. Seed Suppliers
   const suppliers = await Supplier.insertMany([

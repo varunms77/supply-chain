@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FileText, Lock, Mail, Globe, Loader2 } from 'lucide-react';
+import { FileText, Lock, Mail, Globe, Loader2, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState<'dispatcher' | 'driver'>('dispatcher');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -16,10 +19,19 @@ export const LoginPage: React.FC = () => {
     setError('');
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      if (mode === 'login') {
+        await login(email.trim(), password);
+      } else {
+        await register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          role,
+        });
+      }
       navigate('/');
     } catch (err: any) {
-      setError(err.message || 'Sign in failed');
+      setError(err.message || (mode === 'login' ? 'Sign in failed' : 'Registration failed'));
     } finally {
       setLoading(false);
     }
@@ -65,13 +77,48 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Sign-In Card */}
+      {/* Right Sign-In / Sign-Up Card */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-slate-50">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl p-7 sm:p-8 space-y-6">
+          <div className="flex rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError('');
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors ${
+                mode === 'login'
+                  ? 'bg-white text-navy-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError('');
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors ${
+                mode === 'register'
+                  ? 'bg-white text-navy-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
           <div>
-            <h2 className="text-xl font-extrabold text-navy-900">Control Tower Sign In</h2>
+            <h2 className="text-xl font-extrabold text-navy-900">
+              {mode === 'login' ? 'Control Tower Sign In' : 'Create Operator Account'}
+            </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Sign in with an authorized Admin, Dispatcher, or Driver account.
+              {mode === 'login'
+                ? 'Sign in with your work email and password.'
+                : 'Register a new Dispatcher or Driver account to access PaperFlow AI.'}
             </p>
           </div>
 
@@ -82,6 +129,26 @@ export const LoginPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Work Email
@@ -108,13 +175,30 @@ export const LoginPage: React.FC = () => {
                 <input
                   type="password"
                   required
+                  minLength={mode === 'register' ? 6 : 4}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={mode === 'register' ? 'Minimum 6 characters' : 'Enter your password'}
                   className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:outline-none"
                 />
               </div>
             </div>
+
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Role
+                </label>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as 'dispatcher' | 'driver')}
+                  className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-navy-500 focus:outline-none"
+                >
+                  <option value="dispatcher">Dispatcher (Fleet Operations)</option>
+                  <option value="driver">Driver (Assigned Route & Live GPS)</option>
+                </select>
+              </div>
+            )}
 
             <button
               type="submit"
@@ -122,7 +206,7 @@ export const LoginPage: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-navy-900 text-white text-sm font-bold hover:bg-navy-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Sign In to Control Tower
+              {mode === 'login' ? 'Sign In to Control Tower' : 'Create Account & Sign In'}
             </button>
           </form>
         </div>

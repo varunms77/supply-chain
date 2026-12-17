@@ -56,6 +56,18 @@ export const api = {
       false
     ),
 
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    role?: 'dispatcher' | 'driver';
+  }) =>
+    request<{ token: string; user: AuthUser }>(
+      '/api/auth/register',
+      { method: 'POST', body: JSON.stringify(payload) },
+      false
+    ),
+
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
 
   getStats: (params?: { dateFrom?: string; dateTo?: string }) => {

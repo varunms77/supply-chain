@@ -47,6 +47,89 @@ export const User = {
     return res.rows[0] ? mapUserRow(res.rows[0]) : null;
   },
 
+  async create(item: {
+    email: string;
+    passwordHash: string;
+    name: string;
+    role: UserRole;
+    driverId?: string;
+    active?: boolean;
+  }): Promise<IUser> {
+    const id = uuidv4();
+    const res = await query(
+      `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [
+        id,
+        item.email.toLowerCase().trim(),
+        item.passwordHash,
+        item.name.trim(),
+        item.role,
+        item.driverId || null,
+        item.active ?? true,
+      ]
+    );
+    return mapUserRow(res.rows[0]);
+  },
+
+  async upsertExternalUser(item: {
+    email: string;
+    passwordHash: string;
+    name: string;
+    role: UserRole;
+    driverId?: string;
+  }): Promise<IUser> {
+    const id = uuidv4();
+    const res = await query(
+      `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+       ON CONFLICT (email) DO UPDATE SET
+         password_hash = EXCLUDED.password_hash,
+         name = EXCLUDED.name,
+         updated_at = NOW()
+       RETURNING *`,
+      [
+        id,
+        item.email.toLowerCase().trim(),
+        item.passwordHash,
+        item.name.trim(),
+        item.role,
+        item.driverId || null,
+      ]
+    );
+    return mapUserRow(res.rows[0]);
+  },
+
+  async ensureSeeded(
+    items: Array<{
+      email: string;
+      passwordHash: string;
+      name: string;
+      role: UserRole;
+      driverId?: string;
+      active?: boolean;
+    }>
+  ): Promise<void> {
+    for (const item of items) {
+      const id = uuidv4();
+      await query(
+        `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (email) DO NOTHING`,
+        [
+          id,
+          item.email.toLowerCase().trim(),
+          item.passwordHash,
+          item.name.trim(),
+          item.role,
+          item.driverId || null,
+          item.active ?? true,
+        ]
+      );
+    }
+  },
+
   async insertMany(
     items: Array<{
       email: string;

@@ -7,6 +7,12 @@ interface AuthContextValue {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    role?: 'dispatcher' | 'driver';
+  }) => Promise<AuthUser>;
   logout: () => void;
 }
 
@@ -48,6 +54,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.user;
   }, []);
 
+  const register = useCallback(
+    async (payload: {
+      name: string;
+      email: string;
+      password: string;
+      role?: 'dispatcher' | 'driver';
+    }) => {
+      const res = await api.register(payload);
+      localStorage.setItem('paperflow_token', res.token);
+      setToken(res.token);
+      setUser(res.user);
+      return res.user;
+    },
+    []
+  );
+
   const logout = useCallback(() => {
     localStorage.removeItem('paperflow_token');
     setToken(null);
@@ -55,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
