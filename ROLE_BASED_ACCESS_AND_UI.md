@@ -23,7 +23,8 @@ This document defines the **UI visibility**, **API authorization**, **field-leve
 
 | Feature / UI Element | Admin | Dispatcher | Warehouse Operator (`WH-SCR-01`) | Driver (`DRV-001`) |
 |---|---|---|---|---|
-| **Home Page (`/`)** | Control Tower Dashboard | Dispatch Operations Console | Redirects to Inventory Predictor (`/inventory`) | Driver Route Console |
+| **Landing Page (`/home` or unauthenticated `/`)** | PaperFlow AI Landing Page | PaperFlow AI Landing Page | PaperFlow AI Landing Page | PaperFlow AI Landing Page |
+| **Workspace Home (authenticated `/`)** | Control Tower Dashboard | Dispatch Operations Console | Redirects to Inventory Predictor (`/inventory`) | Driver Route Console |
 | **Shipments Registry (`/shipments`)** | All fleet shipments | All fleet shipments | Inbound & operational shipments | Assigned deliveries only |
 | **Inventory Predictor (`/inventory`)** | All warehouses, ML forecasts, What-If Simulator, Agent & Approvals | Read-only inventory, forecasts, incoming shipments, What-If Simulator | Assigned warehouse (`WH-SCR-01`) stock, receipts & adjustments | **Blocked (`403` / Hidden)** |
 | **Approve / Reject Reorder Recommendations** | Visible & Enabled | Hidden (`403` on API) | Hidden (`403` on API) | Hidden (`403` on API) |
