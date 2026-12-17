@@ -17,8 +17,6 @@ interface SocketContextValue {
   lastEventAt: string | null;
   joinShipmentRoom: (shipmentId: string) => void;
   leaveShipmentRoom: (shipmentId: string) => void;
-  joinTrackingRoom: (trackingNumber: string) => void;
-  leaveTrackingRoom: (trackingNumber: string) => void;
   subscribe: (event: string, handler: (payload: any) => void) => () => void;
 }
 
@@ -34,10 +32,16 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seenEventIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    if (!token) {
+      setSocket(null);
+      setConnectionStatus('offline');
+      return;
+    }
+
     setConnectionStatus('reconnecting');
 
     const instance = io(SOCKET_URL || window.location.origin, {
-      auth: token ? { token } : undefined,
+      auth: { token },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -47,9 +51,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     instance.on('connect', () => {
       setConnectionStatus('connected');
-      if (token) {
-        instance.emit('join:dashboard');
-      }
+      instance.emit('join:dashboard');
     });
 
     instance.on('disconnect', () => {
@@ -91,26 +93,11 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [socket]
   );
 
-  const joinTrackingRoom = useCallback(
-    (trackingNumber: string) => {
-      socket?.emit('join:tracking', trackingNumber);
-    },
-    [socket]
-  );
-
-  const leaveTrackingRoom = useCallback(
-    (trackingNumber: string) => {
-      socket?.emit('leave:tracking', trackingNumber);
-    },
-    [socket]
-  );
-
   const subscribe = useCallback(
     (event: string, handler: (payload: any) => void) => {
       if (!socket) return () => {};
 
       const wrapped = (payload: any) => {
-        // Duplicate event prevention using server eventId
         const eventId = payload?.eventId;
         if (eventId) {
           if (seenEventIdsRef.current.has(`${event}:${eventId}`)) {
@@ -142,8 +129,6 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         lastEventAt,
         joinShipmentRoom,
         leaveShipmentRoom,
-        joinTrackingRoom,
-        leaveTrackingRoom,
         subscribe,
       }}
     >

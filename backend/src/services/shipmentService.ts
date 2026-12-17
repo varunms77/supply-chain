@@ -15,6 +15,12 @@ import { emitShipmentEvent } from './socketService';
 import { createAndEmitNotification } from './notificationService';
 import { evaluateAndHandleDelay } from './delayDetectionService';
 import { gpsSimulationService } from './gpsSimulationService';
+import {
+  onShipmentCancelledForInventory,
+  onShipmentCreatedForInventory,
+  onShipmentDelayedOrEtaChangedForInventory,
+  onShipmentDeliveredForInventory,
+} from './inventoryIntegrationService';
 
 export async function findShipmentByIdentifier(id: string): Promise<IShipment | null> {
   return Shipment.findByIdentifier(id);
@@ -252,6 +258,9 @@ export async function createShipment(
   });
 
   await evaluateAndHandleDelay(shipment, { save: true });
+  await onShipmentCreatedForInventory(shipment).catch((err) =>
+    console.error('[InventoryIntegration] create hook error:', err)
+  );
 
   emitShipmentEvent('shipment:created', shipment);
   await createAndEmitNotification({
@@ -374,6 +383,21 @@ export async function updateShipmentStatus(
 
   if (payload.status === 'Delivered') {
     emitShipmentEvent('shipment:delivered', shipment);
+    await onShipmentDeliveredForInventory(shipment).catch((err) =>
+      console.error('[InventoryIntegration] delivered hook error:', err)
+    );
+  } else if (payload.status === 'Cancelled') {
+    await onShipmentCancelledForInventory(shipment).catch((err) =>
+      console.error('[InventoryIntegration] cancelled hook error:', err)
+    );
+  } else if (payload.status === 'Delayed' || shipment.delayStatus === 'Delayed') {
+    await onShipmentDelayedOrEtaChangedForInventory(shipment, payload.delayReason).catch((err) =>
+      console.error('[InventoryIntegration] delayed hook error:', err)
+    );
+  } else if (['Dispatched', 'In Transit', 'Arrived at Checkpoint', 'Out for Delivery'].includes(payload.status)) {
+    await onShipmentDelayedOrEtaChangedForInventory(shipment).catch((err) =>
+      console.error('[InventoryIntegration] transit hook error:', err)
+    );
   }
 
   const severityMap: Partial<Record<ShipmentStatus, 'info' | 'success' | 'warning' | 'critical'>> = {
@@ -549,6 +573,9 @@ export async function updateShipmentEta(
   }
 
   await shipment.save();
+  await onShipmentDelayedOrEtaChangedForInventory(shipment, payload.reason).catch((err) =>
+    console.error('[InventoryIntegration] eta hook error:', err)
+  );
 
   emitShipmentEvent('shipment:etaUpdated', shipment, {
     estimatedDelivery: shipment.estimatedDelivery,

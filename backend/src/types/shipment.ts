@@ -30,7 +30,7 @@ export type DelayStatus = 'On Time' | 'At Risk' | 'Delayed' | 'Delivered';
 export type TrackingMode = 'none' | 'real_gps' | 'simulated';
 export type LocationSource = 'real_gps' | 'simulated' | 'checkpoint' | 'origin';
 export type DeliveryPriority = 'standard' | 'express' | 'critical';
-export type UserRole = 'admin' | 'dispatcher' | 'driver';
+export type UserRole = 'admin' | 'dispatcher' | 'warehouse_operator' | 'driver';
 
 export const TERMINAL_STATUSES: ShipmentStatus[] = ['Delivered', 'Cancelled'];
 

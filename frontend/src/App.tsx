@@ -7,10 +7,11 @@ import { api } from './lib/api';
 import { DashboardStats, NotificationItem, Shipment } from './types/shipment';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { HomePage } from './pages/HomePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { ShipmentDetailsPage } from './pages/ShipmentDetailsPage';
-import { PublicTrackingPage } from './pages/PublicTrackingPage';
+import { InventoryPage } from './pages/InventoryPage';
 import { CreateShipmentModal } from './components/shipments/CreateShipmentModal';
 import { UpdateStatusModal } from './components/shipments/UpdateStatusModal';
 import { DemoControlPanel } from './components/demo/DemoControlPanel';
@@ -188,7 +189,7 @@ const ControlTowerWorkspace: React.FC = () => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <HomePage />;
   }
 
   return (
@@ -204,20 +205,25 @@ const ControlTowerWorkspace: React.FC = () => {
         <Route
           path="/"
           element={
-            <DashboardPage
-              shipments={shipments}
-              stats={stats}
-              notifications={notifications}
-              loading={dataLoading}
-              dateFilter={dateFilter}
-              onDateFilterChange={setDateFilter}
-              onOpenCreate={() => setCreateOpen(true)}
-              onOpenUpdateStatus={(s) => setStatusModalShipment(s)}
-              selectedMapShipmentId={selectedMapShipmentId}
-              onSelectMapShipment={(id) => setSelectedMapShipmentId(id)}
-            />
+            user.role === 'warehouse_operator' ? (
+              <Navigate to="/inventory" replace />
+            ) : (
+              <DashboardPage
+                shipments={shipments}
+                stats={stats}
+                notifications={notifications}
+                loading={dataLoading}
+                dateFilter={dateFilter}
+                onDateFilterChange={setDateFilter}
+                onOpenCreate={() => setCreateOpen(true)}
+                onOpenUpdateStatus={(s) => setStatusModalShipment(s)}
+                selectedMapShipmentId={selectedMapShipmentId}
+                onSelectMapShipment={(id) => setSelectedMapShipmentId(id)}
+              />
+            )
           }
         />
+        <Route path="/inventory" element={<InventoryPage />} />
         <Route
           path="/shipments"
           element={
@@ -280,9 +286,8 @@ export function App() {
         <ToastProvider>
           <SocketProvider>
             <Routes>
+              <Route path="/home" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/track" element={<PublicTrackingPage />} />
-              <Route path="/track/:trackingNumber" element={<PublicTrackingPage />} />
               <Route path="/*" element={<ControlTowerWorkspace />} />
             </Routes>
           </SocketProvider>

@@ -125,12 +125,12 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
     assert.equal(driverSim.status, 403);
   });
 
-  it('executes full lifecycle: create -> PostgreSQL save -> simulated GPS movement -> delay alert -> status transition -> delivery -> public safe tracking & socket reconnect', async () => {
+  it('executes full lifecycle: create -> PostgreSQL save -> simulated GPS movement -> delay alert -> status transition -> delivery -> socket reconnect', async () => {
     const socket = createClient(baseUrl, {
       auth: { token: adminToken },
       transports: ['websocket'],
     });
-    const publicSocket = createClient(baseUrl, { transports: ['websocket'], autoConnect: false });
+    const unauthSocket = createClient(baseUrl, { transports: ['websocket'], autoConnect: false });
 
     try {
       await waitForSocketEvent(socket, 'connect');
@@ -180,16 +180,16 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
       const initialLat = inDb.currentLocation.lat;
       const initialLng = inDb.currentLocation.lng;
 
-      // Join targeted shipment room & public tracking room
+      // Join targeted shipment room & verify unauthenticated socket is rejected
       socket.emit('join:shipment', createdShipment.shipmentId);
 
-      publicSocket.connect();
-      await waitForSocketEvent(publicSocket, 'connect');
-      publicSocket.emit('join:tracking', createdShipment.trackingNumber);
+      const unauthErrPromise = waitForSocketEvent(unauthSocket, 'connect_error', 4000);
+      unauthSocket.connect();
+      const unauthErr = await unauthErrPromise;
+      assert.ok(unauthErr);
 
       // 3. Start simulated GPS tracking & verify coordinates move and persist
       const locPromise = waitForSocketEvent(socket, 'shipment:locationUpdated', 5000);
-      const publicLocPromise = waitForSocketEvent(publicSocket, 'shipment:locationUpdated', 5000);
       const simStart = await apiJson(
         `/api/shipments/${createdShipment._id}/simulation/start`,
         {
@@ -208,11 +208,6 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
         locEvt.shipment.currentLocation.lat !== initialLat ||
           locEvt.shipment.currentLocation.lng !== initialLng
       );
-
-      // Public room receives sanitized update without internalNotes or driver phone
-      const pubEvt = await publicLocPromise;
-      assert.equal((pubEvt.shipment as any).internalNotes, undefined);
-      assert.equal((pubEvt.shipment as any).driver, undefined);
 
       // Verify location persisted in PostgreSQL
       const afterSimDb = await Shipment.findById(createdShipment._id);
@@ -300,15 +295,9 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
       );
       assert.equal(invalidRevert.status, 400);
 
-      // 6. Verify public tracking REST endpoint exposes safe info only
-      const pubRes = await apiJson(`/api/shipments/tracking/${createdShipment.trackingNumber}`);
-      assert.equal(pubRes.status, 200);
-      const pubShp = pubRes.body.data.shipment;
-      assert.equal(pubShp.currentStatus, 'Delivered');
-      assert.ok(pubShp.actualDelivery);
-      assert.equal(pubShp.internalNotes, undefined);
-      assert.equal(pubShp.driver, undefined);
-      assert.equal(pubShp.supplier, undefined);
+      // 6. Verify unauthenticated shipment lookup is rejected (no public portal)
+      const unauthCheck = await apiJson(`/api/shipments/${createdShipment.trackingNumber}`);
+      assert.equal(unauthCheck.status, 401);
 
       // 7. Test Socket.IO reconnection
       socket.disconnect();
@@ -325,7 +314,7 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
       assert.ok(statsRes.body.data.delivered >= 5);
     } finally {
       socket.disconnect();
-      publicSocket.disconnect();
+      unauthSocket.disconnect();
     }
   });
 

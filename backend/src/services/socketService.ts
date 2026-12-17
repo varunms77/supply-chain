@@ -4,14 +4,15 @@ import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env';
 import { IShipment, Shipment } from '../models/Shipment';
-import { toPublicShipment, toShipmentForRole } from '../utils/sanitizers';
+import { toShipmentForRole } from '../utils/sanitizers';
 
 export interface SocketUser {
   userId: string;
   email: string;
   name: string;
-  role: 'admin' | 'dispatcher' | 'driver';
+  role: 'admin' | 'dispatcher' | 'warehouse_operator' | 'driver';
   driverId?: string;
+  warehouseIds?: string[];
 }
 
 let ioInstance: SocketIOServer | null = null;
@@ -27,18 +28,15 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
     pingInterval: 10000,
   });
 
-  // Authenticate socket connections while allowing public tracking subscribers in public-only rooms
+  // Require valid JWT authentication on all Socket.IO connections
   io.use((socket, next) => {
     const token = socket.handshake.auth?.token as string | undefined;
     if (!token) {
-      socket.data.isPublic = true;
-      socket.data.user = null;
-      return next();
+      return next(new Error('Authentication required'));
     }
 
     try {
       const decoded = jwt.verify(token, env.jwtSecret) as SocketUser;
-      socket.data.isPublic = false;
       socket.data.user = decoded;
       return next();
     } catch {
@@ -53,8 +51,13 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
       socket.join(`role:${user.role}`);
       if (user.role === 'driver' && user.driverId) {
         socket.join(`driver:${user.driverId}`);
+      } else if (user.role === 'warehouse_operator') {
+        for (const whId of user.warehouseIds || []) {
+          socket.join(`inventory:warehouse:${whId}`);
+        }
       } else {
         socket.join('dashboard');
+        socket.join('inventory:all');
       }
     }
 
@@ -66,8 +69,13 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
       }
       if (u.role === 'driver' && u.driverId) {
         socket.join(`driver:${u.driverId}`);
+      } else if (u.role === 'warehouse_operator') {
+        for (const whId of u.warehouseIds || []) {
+          socket.join(`inventory:warehouse:${whId}`);
+        }
       } else {
         socket.join('dashboard');
+        socket.join('inventory:all');
       }
     });
 
@@ -96,18 +104,6 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
       const u = socket.data.user as SocketUser | null;
       if (typeof shipmentId === 'string' && shipmentId.trim() && u) {
         socket.leave(`shipment:${shipmentId.trim()}:${u.role}`);
-      }
-    });
-
-    socket.on('join:tracking', (trackingNumber: string) => {
-      if (typeof trackingNumber === 'string' && trackingNumber.trim()) {
-        socket.join(`tracking:${trackingNumber.trim().toUpperCase()}`);
-      }
-    });
-
-    socket.on('leave:tracking', (trackingNumber: string) => {
-      if (typeof trackingNumber === 'string' && trackingNumber.trim()) {
-        socket.leave(`tracking:${trackingNumber.trim().toUpperCase()}`);
       }
     });
   });
@@ -169,16 +165,6 @@ export function emitShipmentEvent(
     ioInstance.to(`shipment:${shipment.shipmentId}:${role}`).emit(event, payload);
     ioInstance.to(`shipment:${shipment._id.toString()}:${role}`).emit(event, payload);
   }
-
-  // Public room receives strictly sanitized shipment data only
-  const publicPayload = {
-    eventId,
-    timestamp,
-    shipmentId: shipment.shipmentId,
-    trackingNumber: shipment.trackingNumber,
-    shipment: toPublicShipment(shipment),
-  };
-  ioInstance.to(`tracking:${shipment.trackingNumber.toUpperCase()}`).emit(event, publicPayload);
 }
 
 export function emitNotificationEvent(
@@ -196,4 +182,29 @@ export function emitNotificationEvent(
   if (assignedDriverId) {
     ioInstance.to(`driver:${assignedDriverId}`).emit('notification:new', payload);
   }
+}
+
+export type InventorySocketEvent =
+  | 'inventory:updated'
+  | 'inventory:lowStock'
+  | 'inventory:stockoutRisk'
+  | 'inventory:forecastUpdated'
+  | 'inventory:reorderRecommended'
+  | 'inventory:reorderApproved'
+  | 'inventory:shipmentReceived';
+
+export function emitInventoryEvent(
+  event: InventorySocketEvent,
+  warehouseId: string,
+  data: Record<string, any>
+): void {
+  if (!ioInstance) return;
+  const payload = {
+    eventId: uuidv4(),
+    timestamp: new Date().toISOString(),
+    warehouseId,
+    ...data,
+  };
+  ioInstance.to('inventory:all').emit(event, payload);
+  ioInstance.to(`inventory:warehouse:${warehouseId}`).emit(event, payload);
 }

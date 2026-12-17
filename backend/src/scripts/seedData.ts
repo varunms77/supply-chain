@@ -8,9 +8,14 @@ import { Vehicle } from '../models/Vehicle';
 import { Driver } from '../models/Driver';
 import { Shipment } from '../models/Shipment';
 import { Notification } from '../models/Notification';
+import { InventoryItem } from '../models/InventoryItem';
+import { InventoryTransaction } from '../models/InventoryTransaction';
+import { DemandHistory } from '../models/DemandHistory';
 import { buildRouteGeometry } from '../utils/routeGeometry';
 import { gpsSimulationService } from '../services/gpsSimulationService';
 import { computeDelayEvaluation } from '../services/delayDetectionService';
+import { runForecastForItem } from '../services/forecastService';
+import { evaluateInventoryItemRisk } from '../services/stockoutService';
 import { DelayStatus, DeliveryPriority, ShipmentStatus } from '../types/shipment';
 
 export async function ensureDefaultUsers() {
@@ -18,6 +23,7 @@ export async function ensureDefaultUsers() {
   const adminHash = await bcrypt.hash('Admin@123', 10);
   const dispatchHash = await bcrypt.hash('Dispatch@123', 10);
   const driverHash = await bcrypt.hash('Driver@123', 10);
+  const warehouseHash = await bcrypt.hash('Warehouse@123', 10);
 
   await User.ensureSeeded([
     {
@@ -32,6 +38,14 @@ export async function ensureDefaultUsers() {
       passwordHash: dispatchHash,
       name: 'PaperFlow Dispatcher',
       role: 'dispatcher',
+      active: true,
+    },
+    {
+      email: 'operator@paperflow.ai',
+      passwordHash: warehouseHash,
+      name: 'Scranton Warehouse Operator',
+      role: 'warehouse_operator',
+      warehouseIds: ['WH-SCR-01'],
       active: true,
     },
     {
@@ -57,6 +71,14 @@ export async function ensureDefaultUsers() {
       active: true,
     },
     {
+      email: 'erin.hannon@dundermifflin.com',
+      passwordHash: dmHash,
+      name: 'Erin Hannon (Scranton Warehouse Ops)',
+      role: 'warehouse_operator',
+      warehouseIds: ['WH-SCR-01'],
+      active: true,
+    },
+    {
       email: 'darryl.philbin@dundermifflin.com',
       passwordHash: dmHash,
       name: 'Darryl Philbin (Lead Driver)',
@@ -67,10 +89,219 @@ export async function ensureDefaultUsers() {
   ]);
 }
 
+export async function seedInventoryData(options: { force?: boolean } = {}) {
+  const existingInv = await InventoryItem.countDocuments();
+  if (existingInv > 0 && !options.force) {
+    return { seededInventory: false, items: existingInv };
+  }
+
+  const inventorySpecs = [
+    {
+      productId: 'PRD-A4-COPY',
+      productName: 'A4 Copy Paper',
+      paperType: '80gsm Bright White',
+      paperSize: 'A4',
+      productCategory: 'Office Copy',
+      sku: 'DM-A4-500',
+      unit: 'boxes',
+      warehouseId: 'WH-SCR-01',
+      currentStock: 100,
+      reservedStock: 10,
+      reorderLevel: 120,
+      safetyStock: 40,
+      leadTimeDays: 5,
+      averageDailyDemand: 40,
+      supplierIds: ['SUP-A', 'SUP-D'],
+      incomingQuantity: 50,
+    },
+    {
+      productId: 'PRD-LTR-BOND',
+      productName: 'Letter 20lb Bond Reams',
+      paperType: '75gsm Acid-Free',
+      paperSize: '8.5x11',
+      productCategory: 'Commercial Print',
+      sku: 'DM-LTR-20',
+      unit: 'boxes',
+      warehouseId: 'WH-SCR-01',
+      currentStock: 620,
+      reservedStock: 80,
+      reorderLevel: 250,
+      safetyStock: 100,
+      leadTimeDays: 4,
+      averageDailyDemand: 48,
+      supplierIds: ['SUP-A', 'SUP-B'],
+      incomingQuantity: 0,
+    },
+    {
+      productId: 'PRD-ECO-100',
+      productName: '100% Recycled Copy Paper',
+      paperType: '80gsm Recycled',
+      paperSize: 'A4',
+      productCategory: 'Eco Office',
+      sku: 'DM-ECO-100',
+      unit: 'boxes',
+      warehouseId: 'WH-SCR-01',
+      currentStock: 110,
+      reservedStock: 25,
+      reorderLevel: 140,
+      safetyStock: 50,
+      leadTimeDays: 6,
+      averageDailyDemand: 24,
+      supplierIds: ['SUP-B', 'SUP-D'],
+      incomingQuantity: 0,
+    },
+    {
+      productId: 'PRD-CRD-250',
+      productName: 'Heavyweight Presentation Cardstock',
+      paperType: '250gsm Matte Cover',
+      paperSize: 'A3',
+      productCategory: 'Specialty Stock',
+      sku: 'DM-CRD-250',
+      unit: 'boxes',
+      warehouseId: 'WH-BOS-01',
+      currentStock: 55,
+      reservedStock: 15,
+      reorderLevel: 120,
+      safetyStock: 45,
+      leadTimeDays: 5,
+      averageDailyDemand: 28,
+      supplierIds: ['SUP-C', 'SUP-A'],
+      incomingQuantity: 420,
+    },
+    {
+      productId: 'PRD-A4-COPY',
+      productName: 'A4 Copy Paper',
+      paperType: '80gsm Bright White',
+      paperSize: 'A4',
+      productCategory: 'Office Copy',
+      sku: 'DM-A4-500',
+      unit: 'boxes',
+      warehouseId: 'WH-NYC-01',
+      currentStock: 340,
+      reservedStock: 60,
+      reorderLevel: 300,
+      safetyStock: 120,
+      leadTimeDays: 4,
+      averageDailyDemand: 65,
+      supplierIds: ['SUP-A', 'SUP-D'],
+      incomingQuantity: 500,
+    },
+    {
+      productId: 'PRD-LTR-BOND',
+      productName: 'Letter 20lb Bond Reams',
+      paperType: '75gsm Acid-Free',
+      paperSize: '8.5x11',
+      productCategory: 'Commercial Print',
+      sku: 'DM-LTR-20',
+      unit: 'boxes',
+      warehouseId: 'WH-PHL-01',
+      currentStock: 180,
+      reservedStock: 40,
+      reorderLevel: 260,
+      safetyStock: 90,
+      leadTimeDays: 5,
+      averageDailyDemand: 55,
+      supplierIds: ['SUP-A', 'SUP-B'],
+      incomingQuantity: 850,
+    },
+    {
+      productId: 'PRD-THM-46',
+      productName: 'Thermal Shipping Labels (Bulk)',
+      paperType: 'Direct Thermal 4x6',
+      paperSize: '4x6',
+      productCategory: 'Packaging',
+      sku: 'DM-THM-46',
+      unit: 'rolls',
+      warehouseId: 'WH-SCR-01',
+      currentStock: 950,
+      reservedStock: 120,
+      reorderLevel: 400,
+      safetyStock: 150,
+      leadTimeDays: 3,
+      averageDailyDemand: 75,
+      supplierIds: ['SUP-C'],
+      incomingQuantity: 0,
+    },
+    {
+      productId: 'PRD-SIG-100',
+      productName: 'Dunder Mifflin Signature Watermark',
+      paperType: '100gsm Watermark',
+      paperSize: 'Letter',
+      productCategory: 'Executive Line',
+      sku: 'DM-SIG-100',
+      unit: 'boxes',
+      warehouseId: 'WH-SCR-01',
+      currentStock: 20,
+      reservedStock: 20,
+      reorderLevel: 90,
+      safetyStock: 35,
+      leadTimeDays: 5,
+      averageDailyDemand: 18,
+      supplierIds: ['SUP-A', 'SUP-D'],
+      incomingQuantity: 0,
+    },
+  ];
+
+  const today = new Date();
+  const createdItems = [];
+
+  for (const spec of inventorySpecs) {
+    const item = await InventoryItem.create({
+      ...spec,
+      lastRestockedAt: new Date(today.getTime() - 4 * 86400000),
+    });
+    createdItems.push(item);
+
+    await InventoryTransaction.create({
+      productId: item.productId,
+      sku: item.sku,
+      warehouseId: item.warehouseId,
+      type: 'adjustment',
+      quantityDelta: item.currentStock,
+      previousStock: 0,
+      newStock: item.currentStock,
+      reason: 'Initial warehouse inventory baseline seed',
+      performedBy: 'PaperFlow Seed Service',
+      performedByRole: 'system',
+    });
+
+    // Seed 35 days of realistic historical demand so RandomForestRegressor trains with >= 28 days
+    for (let d = 35; d >= 1; d--) {
+      const dt = new Date(today.getTime() - d * 86400000);
+      const dow = dt.getDay(); // 0=Sun, 6=Sat
+      const weekendFactor = dow === 0 || dow === 6 ? 0.85 : 1.06;
+      const wave = 1 + 0.08 * Math.sin(d * 0.45);
+      const qty = Math.max(
+        1,
+        Math.round(spec.averageDailyDemand * weekendFactor * wave)
+      );
+      await DemandHistory.upsertDaily({
+        productId: item.productId,
+        warehouseId: item.warehouseId,
+        date: dt.toISOString().slice(0, 10),
+        quantityConsumed: qty,
+        ordersCount: Math.max(1, Math.round(qty / 15)),
+        source: 'demo_seed',
+      });
+    }
+
+    await runForecastForItem(item, 7);
+    await runForecastForItem(item, 14);
+    await runForecastForItem(item, 30);
+    await evaluateInventoryItemRisk(item, {
+      generateAlertsAndRecs: true,
+      triggerReason: 'Initial inventory risk & replenishment evaluation',
+    });
+  }
+
+  return { seededInventory: true, items: createdItems.length };
+}
+
 export async function seedDatabase(options: { forceReset?: boolean } = {}) {
   const existingShipments = await Shipment.countDocuments();
   if (existingShipments > 0 && !options.forceReset) {
     await ensureDefaultUsers();
+    await seedInventoryData();
     return {
       seeded: false,
       shipments: existingShipments,
@@ -82,11 +313,11 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
     gpsSimulationService.stopAll();
     // Truncate tables cleanly to reclaim pg_toast and heap pages
     await execSql(
-      'TRUNCATE TABLE notifications, shipments, drivers, vehicles, warehouses, suppliers, users CASCADE;'
+      'TRUNCATE TABLE replenishment_requests, stock_alerts, reorder_recommendations, stock_forecasts, demand_history, inventory_transactions, inventory_items, notifications, shipments, drivers, vehicles, warehouses, suppliers, users CASCADE;'
     );
   }
 
-  // 1. Seed Users (Admin, Dispatcher, Driver)
+  // 1. Seed Users (Admin, Dispatcher, Warehouse Operator, Driver)
   await ensureDefaultUsers();
 
   // 2. Seed Suppliers
@@ -641,6 +872,26 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
       expectedOffsetHours: 18,
       etaOffsetHours: 17,
     },
+    {
+      shipmentId: 'DM-SHP-1017',
+      trackingNumber: 'DM-2026-0017',
+      orderReference: 'PO-SCR-9100',
+      product: { name: 'A4 Copy Paper', category: 'Office Copy', paperType: '80gsm Bright White', sku: 'DM-A4-500' },
+      quantity: 50,
+      unit: 'boxes',
+      priority: 'critical',
+      supplierIdx: 0,
+      originIdx: 6, // Newark Cross-Dock -> Scranton Warehouse (Incoming Replenishment Demo)
+      destIdx: 0,
+      vehicleIdx: 3,
+      driverIdx: 0,
+      status: 'In Transit',
+      progressFraction: 0.35,
+      dispatchOffsetHours: -4,
+      expectedOffsetHours: 48,
+      etaOffsetHours: 48,
+      notes: 'Checkpoint 2 Demo: 50 boxes A4 Copy Paper inbound to Scranton Warehouse (expected in 2 days)',
+    },
   ];
 
   const createdShipments = [];
@@ -974,6 +1225,8 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
     },
   ]);
 
+  const invSummary = await seedInventoryData({ force: Boolean(options.forceReset) });
+
   return {
     seeded: true,
     shipments: createdShipments.length,
@@ -981,5 +1234,6 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
     warehouses: warehouses.length,
     vehicles: vehicles.length,
     drivers: drivers.length,
+    inventoryItems: invSummary.items,
   };
 }

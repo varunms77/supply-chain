@@ -11,7 +11,7 @@ interface AuthContextValue {
     name: string;
     email: string;
     password: string;
-    role?: 'dispatcher' | 'driver';
+    role?: 'dispatcher' | 'warehouse_operator' | 'driver';
   }) => Promise<AuthUser>;
   logout: () => void;
 }
@@ -59,7 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       name: string;
       email: string;
       password: string;
-      role?: 'dispatcher' | 'driver';
+      role?: 'dispatcher' | 'warehouse_operator' | 'driver';
     }) => {
       const res = await api.register(payload);
       localStorage.setItem('paperflow_token', res.token);

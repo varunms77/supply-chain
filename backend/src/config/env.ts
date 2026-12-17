@@ -26,4 +26,5 @@ export const env = {
   delayThresholdMinutes: parseInt(process.env.DELAY_THRESHOLD_MINUTES || '0', 10),
   simulationDefaultIntervalMs: parseInt(process.env.SIMULATION_DEFAULT_INTERVAL_MS || '2500', 10),
   osrmBaseUrl: process.env.OSRM_BASE_URL || '',
+  mlServiceUrl: process.env.ML_SERVICE_URL || 'http://127.0.0.1:8001',
 };

@@ -10,6 +10,7 @@ export interface IUser {
   name: string;
   role: UserRole;
   driverId?: string;
+  warehouseIds?: string[];
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +25,7 @@ function mapUserRow(row: any): IUser {
     name: row.name,
     role: row.role as UserRole,
     driverId: row.driver_id || undefined,
+    warehouseIds: Array.isArray(row.warehouse_ids) ? row.warehouse_ids : [],
     active: row.active,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -53,12 +55,13 @@ export const User = {
     name: string;
     role: UserRole;
     driverId?: string;
+    warehouseIds?: string[];
     active?: boolean;
   }): Promise<IUser> {
     const id = uuidv4();
     const res = await query(
-      `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO users (id, email, password_hash, name, role, driver_id, warehouse_ids, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
        RETURNING *`,
       [
         id,
@@ -67,6 +70,7 @@ export const User = {
         item.name.trim(),
         item.role,
         item.driverId || null,
+        JSON.stringify(item.warehouseIds || []),
         item.active ?? true,
       ]
     );
@@ -108,18 +112,20 @@ export const User = {
       name: string;
       role: UserRole;
       driverId?: string;
+      warehouseIds?: string[];
       active?: boolean;
     }>
   ): Promise<void> {
     for (const item of items) {
       const id = uuidv4();
       await query(
-        `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO users (id, email, password_hash, name, role, driver_id, warehouse_ids, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
          ON CONFLICT (email) DO UPDATE SET
            password_hash = EXCLUDED.password_hash,
            role = EXCLUDED.role,
            driver_id = EXCLUDED.driver_id,
+           warehouse_ids = EXCLUDED.warehouse_ids,
            active = TRUE`,
         [
           id,
@@ -128,6 +134,7 @@ export const User = {
           item.name.trim(),
           item.role,
           item.driverId || null,
+          JSON.stringify(item.warehouseIds || []),
           item.active ?? true,
         ]
       );

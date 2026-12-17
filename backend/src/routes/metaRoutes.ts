@@ -15,7 +15,7 @@ const router = Router();
 router.get(
   '/resources',
   requireAuth,
-  requireRole('admin', 'dispatcher'),
+  requireRole('admin', 'dispatcher', 'warehouse_operator'),
   asyncHandler(async (req, res) => {
     const [suppliers, warehouses, vehicles, drivers] = await Promise.all([
       Supplier.findAll(),
@@ -24,6 +24,10 @@ router.get(
       Driver.findAll(),
     ]);
 
+    const safeWarehouses =
+      req.user?.role === 'warehouse_operator'
+        ? warehouses.filter((w) => (req.user!.warehouseIds || []).includes(w.warehouseId))
+        : warehouses;
     const safeSuppliers =
       req.user?.role === 'admin'
         ? suppliers
@@ -35,7 +39,12 @@ router.get(
 
     res.json({
       success: true,
-      data: { suppliers: safeSuppliers, warehouses, vehicles, drivers: safeDrivers },
+      data: {
+        suppliers: safeSuppliers,
+        warehouses: safeWarehouses,
+        vehicles,
+        drivers: safeDrivers,
+      },
     });
   })
 );

@@ -19,7 +19,8 @@ const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   email: z.string().trim().email('Please provide a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['dispatcher', 'driver']).default('dispatcher'),
+  role: z.enum(['dispatcher', 'warehouse_operator', 'driver']).default('dispatcher'),
+  warehouseIds: z.array(z.string()).optional(),
 });
 
 async function verifyWithSupabaseAuth(
@@ -63,6 +64,7 @@ function buildAuthResponse(user: IUser) {
     name: user.name,
     role: user.role,
     driverId: user.driverId,
+    warehouseIds: user.warehouseIds || [],
   };
   return {
     token: signToken(payload),
@@ -113,7 +115,7 @@ router.post(
   '/register',
   authRateLimiter,
   asyncHandler(async (req, res) => {
-    const { name, email, password, role } = registerSchema.parse(req.body);
+    const { name, email, password, role, warehouseIds } = registerSchema.parse(req.body);
     const normalizedEmail = email.toLowerCase();
 
     const existing = await User.findOne({ email: normalizedEmail });
@@ -127,6 +129,12 @@ router.post(
 
     const passwordHash = await bcrypt.hash(password, 10);
     const driverId = role === 'driver' ? 'DRV-001' : undefined;
+    const assignedWarehouses =
+      role === 'warehouse_operator'
+        ? warehouseIds && warehouseIds.length > 0
+          ? warehouseIds
+          : ['WH-SCR-01']
+        : undefined;
 
     const user = await User.create({
       email: normalizedEmail,
@@ -134,6 +142,7 @@ router.post(
       name,
       role,
       driverId,
+      warehouseIds: assignedWarehouses,
       active: true,
     });
 

@@ -4,8 +4,7 @@ import { Shipment } from '../models/Shipment';
 import { ALL_SHIPMENT_STATUSES, ShipmentStatus } from '../types/shipment';
 import { requireAuth, requireRole } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
-import { publicTrackingRateLimiter } from '../middleware/rateLimiter';
-import { toPublicShipment, toShipmentForRole } from '../utils/sanitizers';
+import { toShipmentForRole } from '../utils/sanitizers';
 import {
   createShipment,
   findShipmentByIdentifier,
@@ -17,36 +16,6 @@ import {
 import { gpsSimulationService } from '../services/gpsSimulationService';
 
 const router = Router();
-
-/**
- * PUBLIC CUSTOMER TRACKING ENDPOINT
- * Strictly rate-limited and returns sanitized shipment information only.
- */
-router.get(
-  '/tracking/:trackingNumber',
-  publicTrackingRateLimiter,
-  asyncHandler(async (req, res) => {
-    const trackingNumber = String(req.params.trackingNumber || '').trim().toUpperCase();
-    if (!trackingNumber || trackingNumber.length < 4) {
-      res.status(400).json({ success: false, error: 'Valid tracking number is required.' });
-      return;
-    }
-
-    const shipment = await Shipment.findByTrackingNumber(trackingNumber);
-    if (!shipment) {
-      res.status(404).json({
-        success: false,
-        error: `No shipment found with tracking number "${trackingNumber}".`,
-      });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: { shipment: toPublicShipment(shipment) },
-    });
-  })
-);
 
 /**
  * DASHBOARD LIVE STATISTICS

@@ -5,7 +5,6 @@ import {
   Truck,
   Bell,
   Sliders,
-  Globe,
   LogOut,
   Menu,
   X,
@@ -15,6 +14,7 @@ import {
   CheckCheck,
   ShieldCheck,
   FileText,
+  Boxes,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -50,7 +50,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       ? [
           { to: '/', label: 'My Route Console', icon: LayoutDashboard },
           { to: '/shipments', label: 'My Deliveries', icon: Truck },
-          { to: '/track/DM-2026-0001', label: 'Public Tracking', icon: Globe },
+        ]
+      : user?.role === 'warehouse_operator'
+      ? [
+          { to: '/inventory', label: 'Inventory Predictor', icon: Boxes },
+          { to: '/shipments', label: 'Inbound Shipments', icon: Truck },
         ]
       : [
           {
@@ -59,7 +63,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             icon: LayoutDashboard,
           },
           { to: '/shipments', label: 'Shipments', icon: Truck },
-          { to: '/track/DM-2026-0001', label: 'Public Tracking', icon: Globe },
+          { to: '/inventory', label: 'Inventory Predictor', icon: Boxes },
         ];
 
   const connectionBadge = () => {
@@ -204,6 +208,8 @@ export const AppShell: React.FC<AppShellProps> = ({
               <h1 className="text-sm font-bold text-navy-900">
                 {user?.role === 'driver'
                   ? 'Driver Route & Live GPS Console'
+                  : user?.role === 'warehouse_operator'
+                  ? `Warehouse Operations (${(user.warehouseIds || []).join(', ')})`
                   : user?.role === 'dispatcher'
                   ? 'Dispatch Operations Console'
                   : 'Executive Supply Chain Control Tower'}

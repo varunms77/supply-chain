@@ -26,7 +26,7 @@ export type ShipmentStatus = (typeof ALL_SHIPMENT_STATUSES)[number];
 export type DelayStatus = 'On Time' | 'At Risk' | 'Delayed' | 'Delivered';
 export type TrackingMode = 'none' | 'real_gps' | 'simulated';
 export type DeliveryPriority = 'standard' | 'express' | 'critical';
-export type UserRole = 'admin' | 'dispatcher' | 'driver';
+export type UserRole = 'admin' | 'dispatcher' | 'warehouse_operator' | 'driver';
 
 export const VALID_STATUS_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   'Order Created': ['Confirmed', 'On Hold', 'Cancelled'],
@@ -178,63 +178,6 @@ export interface Shipment {
   updatedAt: string;
 }
 
-export interface PublicShipment {
-  shipmentId: string;
-  trackingNumber: string;
-  product: {
-    name: string;
-    category: string;
-    paperType: string;
-  };
-  quantity: number;
-  unit: string;
-  priority: DeliveryPriority;
-  origin: {
-    name: string;
-    city: string;
-    state: string;
-    coordinates: Coordinates;
-  };
-  destination: {
-    name: string;
-    city: string;
-    state: string;
-    coordinates: Coordinates;
-  };
-  currentStatus: ShipmentStatus;
-  delayStatus: DelayStatus;
-  delayMinutes: number;
-  currentLocation: {
-    lat: number;
-    lng: number;
-    label?: string;
-    source: 'real_gps' | 'simulated' | 'checkpoint' | 'origin';
-    lastUpdated: string;
-  } | null;
-  dispatchDate: string;
-  expectedDelivery: string;
-  estimatedDelivery: string;
-  actualDelivery?: string;
-  trackingMode: TrackingMode;
-  simulationState?: {
-    active: boolean;
-    paused: boolean;
-    progressPercent: number;
-  };
-  route?: {
-    geometry: [number, number][];
-    distanceKm: number;
-    source: 'osrm' | 'demo_waypoints';
-    checkpoints: RouteCheckpoint[];
-  };
-  statusHistory: Array<{
-    status: ShipmentStatus;
-    timestamp: string;
-    location: string;
-  }>;
-  updatedAt: string;
-}
-
 export interface DashboardStats {
   totalShipments: number;
   activeShipments: number;
@@ -272,6 +215,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   driverId?: string;
+  warehouseIds?: string[];
 }
 
 export interface MetaResources {

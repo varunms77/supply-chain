@@ -10,6 +10,7 @@ import authRoutes from './routes/authRoutes';
 import shipmentRoutes from './routes/shipmentRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import metaRoutes from './routes/metaRoutes';
+import inventoryRoutes from './routes/inventoryRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { gpsSimulationService } from './services/gpsSimulationService';
 
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api/shipments', shipmentRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/meta', metaRoutes);
+  app.use('/api/inventory', inventoryRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({ success: false, error: 'API route not found.' });

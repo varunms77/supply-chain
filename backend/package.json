@@ -9,7 +9,7 @@
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seed.ts",
     "supabase:sql": "tsx src/scripts/exportSupabaseSql.ts",
-    "test": "tsx --test src/tests/shipment.test.ts"
+    "test": "tsx --test src/tests/shipment.test.ts src/tests/inventory.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17",

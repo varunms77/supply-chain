@@ -3,10 +3,23 @@ import {
   DashboardStats,
   MetaResources,
   NotificationItem,
-  PublicShipment,
   Shipment,
   ShipmentStatus,
 } from '../types/shipment';
+import {
+  AgentAnalysisReport,
+  DemandHistoryPoint,
+  IncomingShipmentRecord,
+  InventoryItemWithEval,
+  InventoryStats,
+  InventoryTransaction,
+  ReorderRecommendation,
+  ReplenishmentRequest,
+  StockAlert,
+  StockForecast,
+  StockoutEvaluation,
+  WhatIfSimulationResult,
+} from '../types/inventory';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -60,7 +73,7 @@ export const api = {
     name: string;
     email: string;
     password: string;
-    role?: 'dispatcher' | 'driver';
+    role?: 'dispatcher' | 'warehouse_operator' | 'driver';
   }) =>
     request<{ token: string; user: AuthUser }>(
       '/api/auth/register',
@@ -108,13 +121,6 @@ export const api = {
 
   getShipment: (id: string) =>
     request<{ shipment: Shipment }>(`/api/shipments/${encodeURIComponent(id)}`),
-
-  getPublicTracking: (trackingNumber: string) =>
-    request<{ shipment: PublicShipment }>(
-      `/api/shipments/tracking/${encodeURIComponent(trackingNumber)}`,
-      {},
-      false
-    ),
 
   createShipment: (payload: Record<string, any>) =>
     request<{ shipment: Shipment }>('/api/shipments', {
@@ -224,5 +230,174 @@ export const api = {
   resetDemoData: () =>
     request<{ message: string; shipments: number }>('/api/meta/demo/reset', {
       method: 'POST',
+    }),
+
+  // Checkpoint 2: Inventory Predictor APIs
+  getInventoryStats: () => request<InventoryStats>('/api/inventory/stats'),
+
+  getInventoryItems: (params?: {
+    warehouseId?: string;
+    category?: string;
+    stockStatus?: string;
+    search?: string;
+    sortOrder?: 'asc' | 'desc';
+    limit?: number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== '' && v !== 'ALL') q.set(k, String(v));
+      });
+    }
+    const qs = q.toString();
+    return request<{ items: InventoryItemWithEval[]; pagination: any }>(
+      `/api/inventory${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  getInventoryProductDetail: (productId: string, warehouseId?: string) =>
+    request<{
+      item: InventoryItemWithEval;
+      evaluation: StockoutEvaluation;
+      forecasts: StockForecast[];
+      demandHistory: DemandHistoryPoint[];
+      transactions: InventoryTransaction[];
+      incomingShipments: any[];
+    }>(
+      `/api/inventory/${encodeURIComponent(productId)}${
+        warehouseId ? `?warehouseId=${encodeURIComponent(warehouseId)}` : ''
+      }`
+    ),
+
+  createInventoryProduct: (payload: Record<string, any>) =>
+    request<{ item: InventoryItemWithEval; evaluation: StockoutEvaluation }>(
+      '/api/inventory',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+
+  recordInventoryTransaction: (payload: {
+    productId: string;
+    warehouseId: string;
+    type: 'receipt' | 'consumption' | 'adjustment' | 'reservation' | 'release';
+    quantity: number;
+    reason: string;
+    referenceId?: string;
+  }) =>
+    request<{ item: InventoryItemWithEval; transaction: InventoryTransaction }>(
+      '/api/inventory/transactions',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+
+  confirmShipmentReceipt: (payload: {
+    shipmentId: string;
+    receivedQuantity: number;
+    warehouseId?: string;
+    notes?: string;
+  }) =>
+    request<{ duplicate: boolean; transaction: InventoryTransaction; item: any }>(
+      '/api/inventory/receipts',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+
+  getInventoryForecasts: (params?: {
+    productId?: string;
+    warehouseId?: string;
+    horizonDays?: 7 | 14 | 30;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.productId) q.set('productId', params.productId);
+    if (params?.warehouseId && params.warehouseId !== 'ALL') {
+      q.set('warehouseId', params.warehouseId);
+    }
+    if (params?.horizonDays) q.set('horizonDays', String(params.horizonDays));
+    const qs = q.toString();
+    return request<{ forecasts: StockForecast[] }>(
+      `/api/inventory/forecast${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  runInventoryForecast: (payload?: {
+    productId?: string;
+    warehouseId?: string;
+    horizons?: Array<7 | 14 | 30>;
+  }) =>
+    request<{ forecasts: StockForecast[]; count: number }>('/api/inventory/forecast/run', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+
+  getStockoutRisks: (warehouseId?: string) =>
+    request<{ risks: StockoutEvaluation[] }>(
+      `/api/inventory/stockout-risks${
+        warehouseId && warehouseId !== 'ALL'
+          ? `?warehouseId=${encodeURIComponent(warehouseId)}`
+          : ''
+      }`
+    ),
+
+  getReorderRecommendations: (warehouseId?: string) =>
+    request<{
+      recommendations: ReorderRecommendation[];
+      replenishmentRequests: ReplenishmentRequest[];
+    }>(
+      `/api/inventory/recommendations${
+        warehouseId && warehouseId !== 'ALL'
+          ? `?warehouseId=${encodeURIComponent(warehouseId)}`
+          : ''
+      }`
+    ),
+
+  approveRecommendation: (
+    id: string,
+    payload?: { approvedQuantity?: number; supplierId?: string; notes?: string }
+  ) =>
+    request<{
+      recommendation: ReorderRecommendation;
+      replenishmentRequest: ReplenishmentRequest;
+    }>(`/api/inventory/recommendations/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+
+  rejectRecommendation: (id: string, notes?: string) =>
+    request<{ recommendation: ReorderRecommendation }>(
+      `/api/inventory/recommendations/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({ notes }) }
+    ),
+
+  getInventoryAlerts: () => request<{ alerts: StockAlert[] }>('/api/inventory/alerts'),
+
+  acknowledgeInventoryAlert: (id: string) =>
+    request<{ alert: StockAlert }>(
+      `/api/inventory/alerts/${encodeURIComponent(id)}/acknowledge`,
+      { method: 'PATCH' }
+    ),
+
+  getIncomingInventoryShipments: () =>
+    request<{ incomingShipments: IncomingShipmentRecord[] }>(
+      '/api/inventory/incoming-shipments'
+    ),
+
+  simulateInventoryScenario: (payload: {
+    productId: string;
+    warehouseId: string;
+    demandIncreasePct?: number;
+    shipmentDelayDays?: number;
+    supplierCannotDeliver?: boolean;
+    stockDecreasePct?: number;
+  }) =>
+    request<WhatIfSimulationResult>('/api/inventory/simulate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  runInventoryAgent: (payload?: {
+    productId?: string;
+    warehouseId?: string;
+    prompt?: string;
+  }) =>
+    request<AgentAnalysisReport>('/api/inventory/agent/analyze', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
     }),
 };

@@ -7,9 +7,9 @@ import {
   Navigation,
   Filter,
 } from 'lucide-react';
-import { ALL_SHIPMENT_STATUSES, PublicShipment, Shipment } from '../../types/shipment';
+import { ALL_SHIPMENT_STATUSES, Shipment } from '../../types/shipment';
 
-type MapShipment = Shipment | PublicShipment;
+type MapShipment = Shipment;
 
 interface LiveTrackingMapProps {
   shipments: MapShipment[];
