@@ -1,7 +1,10 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
+import { query } from '../config/database';
 import { UserRole } from '../types/shipment';
 
-export interface IUser extends Document {
+export interface IUser {
+  _id: string;
+  id: string;
   email: string;
   passwordHash: string;
   name: string;
@@ -12,18 +15,71 @@ export interface IUser extends Document {
   updatedAt: Date;
 }
 
-const UserSchema = new Schema<IUser>(
-  {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
-    name: { type: String, required: true, trim: true },
-    role: { type: String, enum: ['admin', 'dispatcher', 'driver'], required: true, default: 'dispatcher' },
-    driverId: { type: String, trim: true },
-    active: { type: Boolean, default: true },
+function mapUserRow(row: any): IUser {
+  return {
+    _id: row.id,
+    id: row.id,
+    email: row.email,
+    passwordHash: row.password_hash,
+    name: row.name,
+    role: row.role as UserRole,
+    driverId: row.driver_id || undefined,
+    active: row.active,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+export const User = {
+  async findOne(filter: { email?: string; active?: boolean }): Promise<IUser | null> {
+    const clauses: string[] = [];
+    const params: any[] = [];
+    if (filter.email !== undefined) {
+      params.push(filter.email.toLowerCase());
+      clauses.push(`email = $${params.length}`);
+    }
+    if (filter.active !== undefined) {
+      params.push(filter.active);
+      clauses.push(`active = $${params.length}`);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const res = await query(`SELECT * FROM users ${where} LIMIT 1`, params);
+    return res.rows[0] ? mapUserRow(res.rows[0]) : null;
   },
-  { timestamps: true }
-);
 
-UserSchema.index({ role: 1 });
+  async insertMany(
+    items: Array<{
+      email: string;
+      passwordHash: string;
+      name: string;
+      role: UserRole;
+      driverId?: string;
+      active?: boolean;
+    }>
+  ): Promise<IUser[]> {
+    const inserted: IUser[] = [];
+    for (const item of items) {
+      const id = uuidv4();
+      const res = await query(
+        `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING *`,
+        [
+          id,
+          item.email.toLowerCase().trim(),
+          item.passwordHash,
+          item.name.trim(),
+          item.role,
+          item.driverId || null,
+          item.active ?? true,
+        ]
+      );
+      inserted.push(mapUserRow(res.rows[0]));
+    }
+    return inserted;
+  },
 
-export const User = mongoose.model<IUser>('User', UserSchema);
+  async deleteMany(): Promise<void> {
+    await query('DELETE FROM users');
+  },
+};

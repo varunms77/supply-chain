@@ -80,10 +80,7 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
       if (typeof shipmentId === 'string' && shipmentId.trim()) {
         const cleanId = shipmentId.trim();
         if (u.role === 'driver' && u.driverId) {
-          const query = /^[0-9a-fA-F]{24}$/.test(cleanId)
-            ? { _id: cleanId }
-            : { shipmentId: cleanId.toUpperCase() };
-          const doc = await Shipment.findOne(query).select('driver.driverId').lean();
+          const doc = await Shipment.findByIdentifier(cleanId);
           if (!doc || doc.driver?.driverId !== u.driverId) {
             socket.emit('socket:error', {
               message: 'Forbidden: drivers may only subscribe to assigned shipments',

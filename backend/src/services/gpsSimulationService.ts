@@ -166,6 +166,10 @@ class GpsSimulationService {
     return shipment;
   }
 
+  public clearTimerForShipment(shipmentObjectId: string): void {
+    this.clearTimer(shipmentObjectId);
+  }
+
   public stopAll(): void {
     for (const [id, entry] of this.timers.entries()) {
       clearInterval(entry.timer);
@@ -361,11 +365,7 @@ class GpsSimulationService {
   }
 
   private async findShipment(idOrShipmentId: string): Promise<IShipment | null> {
-    if (/^[0-9a-fA-F]{24}$/.test(idOrShipmentId)) {
-      const byId = await Shipment.findById(idOrShipmentId);
-      if (byId) return byId;
-    }
-    return Shipment.findOne({ shipmentId: idOrShipmentId });
+    return Shipment.findByIdentifier(idOrShipmentId);
   }
 }
 

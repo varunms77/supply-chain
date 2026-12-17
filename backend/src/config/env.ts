@@ -9,8 +9,10 @@ dotenv.config({ path: fs.existsSync(cwdEnv) ? cwdEnv : localEnv });
 export const env = {
   port: parseInt(process.env.PORT || '5000', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/paperflow_ai',
-  useInMemoryDbFallback: process.env.USE_IN_MEMORY_DB_FALLBACK !== 'false',
+  databaseUrl:
+    process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/paperflow_ai',
+  useEmbeddedPgFallback: process.env.USE_EMBEDDED_PG_FALLBACK !== 'false',
+  pgliteDataDir: process.env.PGLITE_DATA_DIR || '',
   jwtSecret: process.env.JWT_SECRET || 'paperflow-ai-dunder-mifflin-dev-secret-key-2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '24h',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',

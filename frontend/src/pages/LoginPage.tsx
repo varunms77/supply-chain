@@ -69,7 +69,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-navy-800 text-xs text-navy-300">
-          <span>MongoDB + Express + Socket.IO + Leaflet</span>
+          <span>PostgreSQL + Express + Socket.IO + Leaflet</span>
           <Link
             to="/track/DM-2026-0001"
             className="inline-flex items-center gap-1.5 text-sky-300 hover:text-white font-semibold"

@@ -24,15 +24,14 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
 
   if (options.forceReset) {
     gpsSimulationService.stopAll();
-    await Promise.all([
-      User.deleteMany({}),
-      Supplier.deleteMany({}),
-      Warehouse.deleteMany({}),
-      Vehicle.deleteMany({}),
-      Driver.deleteMany({}),
-      Shipment.deleteMany({}),
-      Notification.deleteMany({}),
-    ]);
+    // Delete child tables before parent tables to satisfy PostgreSQL foreign keys
+    await Notification.deleteMany();
+    await Shipment.deleteMany();
+    await Driver.deleteMany();
+    await Vehicle.deleteMany();
+    await Warehouse.deleteMany();
+    await Supplier.deleteMany();
+    await User.deleteMany();
   }
 
   const passwordHash = await bcrypt.hash('dundermifflin123', 10);

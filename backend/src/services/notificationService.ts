@@ -24,7 +24,7 @@ export async function createAndEmitNotification(params: {
     timestamp: new Date(),
   });
 
-  emitNotificationEvent(doc.toObject(), params.shipment.driver?.driverId);
+  emitNotificationEvent(doc, params.shipment.driver?.driverId);
 
   if (params.alsoEmitAlert) {
     emitShipmentEvent('shipment:alert', params.shipment, {

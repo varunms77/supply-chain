@@ -31,11 +31,11 @@ export function errorHandler(
     return;
   }
 
-  if (err?.code === 11000) {
+  if (err?.code === '23505') {
     res.status(409).json({
       success: false,
       error: 'Duplicate record conflict',
-      details: err.keyValue,
+      details: err.detail || err.constraint,
     });
     return;
   }

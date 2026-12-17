@@ -18,10 +18,10 @@ router.get(
   requireRole('admin', 'dispatcher'),
   asyncHandler(async (req, res) => {
     const [suppliers, warehouses, vehicles, drivers] = await Promise.all([
-      Supplier.find().sort({ name: 1 }).lean(),
-      Warehouse.find().sort({ name: 1 }).lean(),
-      Vehicle.find().sort({ registration: 1 }).lean(),
-      Driver.find().sort({ name: 1 }).lean(),
+      Supplier.findAll(),
+      Warehouse.findAll(),
+      Vehicle.findAll(),
+      Driver.findAll(),
     ]);
 
     const safeSuppliers =

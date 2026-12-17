@@ -10,10 +10,5 @@
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "seed": "npm --prefix backend run seed",
     "test:backend": "npm --prefix backend test"
-  },
-  "config": {
-    "mongodbMemoryServer": {
-      "downloadDir": "./backend/.mongodb-binaries"
-    }
   }
 }

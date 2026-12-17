@@ -17,13 +17,7 @@ import { evaluateAndHandleDelay } from './delayDetectionService';
 import { gpsSimulationService } from './gpsSimulationService';
 
 export async function findShipmentByIdentifier(id: string): Promise<IShipment | null> {
-  if (/^[0-9a-fA-F]{24}$/.test(id)) {
-    const byObjId = await Shipment.findById(id);
-    if (byObjId) return byObjId;
-  }
-  return Shipment.findOne({
-    $or: [{ shipmentId: id.toUpperCase() }, { trackingNumber: id.toUpperCase() }],
-  });
+  return Shipment.findByIdentifier(id);
 }
 
 async function generateUniqueIdentifiers(): Promise<{
@@ -35,9 +29,7 @@ async function generateUniqueIdentifiers(): Promise<{
   while (true) {
     const shipmentId = `DM-SHP-${seq}`;
     const trackingNumber = `DM-2026-${String(seq - 1000).padStart(4, '0')}`;
-    const existing = await Shipment.findOne({
-      $or: [{ shipmentId }, { trackingNumber }],
-    }).lean();
+    const existing = await Shipment.findByShipmentOrTracking(shipmentId, trackingNumber);
     if (!existing) {
       return { shipmentId, trackingNumber };
     }
@@ -187,7 +179,7 @@ export async function createShipment(
   const dispatchDate = new Date(input.dispatchDate);
   const expectedDelivery = new Date(input.expectedDelivery);
 
-  const shipment = new Shipment({
+  const shipment = await Shipment.create({
     shipmentId,
     trackingNumber,
     orderReference: input.orderReference,
@@ -259,8 +251,7 @@ export async function createShipment(
     internalNotes: input.internalNotes,
   });
 
-  await evaluateAndHandleDelay(shipment, { save: false });
-  await shipment.save();
+  await evaluateAndHandleDelay(shipment, { save: true });
 
   emitShipmentEvent('shipment:created', shipment);
   await createAndEmitNotification({
@@ -321,12 +312,12 @@ export async function updateShipmentStatus(
       label: `Delivered at ${shipment.destination.name}`,
       lastUpdated: now,
     };
-    gpsSimulationService.stopSimulation(shipment._id.toString()).catch(() => {});
+    gpsSimulationService.clearTimerForShipment(shipment._id.toString());
   } else if (payload.status === 'Cancelled') {
     shipment.simulationState.active = false;
     shipment.simulationState.paused = false;
     shipment.trackingMode = 'none';
-    gpsSimulationService.stopSimulation(shipment._id.toString()).catch(() => {});
+    gpsSimulationService.clearTimerForShipment(shipment._id.toString());
   } else if (payload.isCorrection && prevStatus === 'Delivered') {
     shipment.actualDelivery = undefined;
   }
@@ -579,19 +570,7 @@ export async function updateShipmentEta(
 export async function getDashboardStats(
   filters: { dateFrom?: string; dateTo?: string; driverId?: string } = {}
 ) {
-  const match: Record<string, any> = {};
-  if (filters.driverId) {
-    match['driver.driverId'] = filters.driverId;
-  }
-  if (filters.dateFrom || filters.dateTo) {
-    match.createdAt = {};
-    if (filters.dateFrom) match.createdAt.$gte = new Date(filters.dateFrom);
-    if (filters.dateTo) match.createdAt.$lte = new Date(filters.dateTo);
-  }
-
-  const shipments = await Shipment.find(match)
-    .select('currentStatus delayStatus expectedDelivery actualDelivery estimatedDelivery createdAt dispatchDate')
-    .lean();
+  const shipments = await Shipment.getStatsRows(filters);
 
   const totalShipments = shipments.length;
   const deliveredList = shipments.filter((s) => s.currentStatus === 'Delivered');

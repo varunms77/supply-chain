@@ -32,7 +32,7 @@ router.get(
       return;
     }
 
-    const shipment = await Shipment.findOne({ trackingNumber }).lean();
+    const shipment = await Shipment.findByTrackingNumber(trackingNumber);
     if (!shipment) {
       res.status(404).json({
         success: false,
@@ -81,63 +81,22 @@ router.get(
     const dateFrom = req.query.dateFrom ? String(req.query.dateFrom) : '';
     const dateTo = req.query.dateTo ? String(req.query.dateTo) : '';
     const sortBy = String(req.query.sortBy || 'updatedAt');
-    const sortOrder = String(req.query.sortOrder || 'desc') === 'asc' ? 1 : -1;
+    const sortOrder = String(req.query.sortOrder || 'desc') === 'asc' ? 'asc' : 'desc';
 
-    const filter: Record<string, any> = {};
-
-    // Drivers only see shipments assigned to them
-    if (req.user!.role === 'driver') {
-      filter['driver.driverId'] = req.user!.driverId || '__NONE__';
-    }
-
-    if (status && status !== 'ALL') {
-      filter.currentStatus = status;
-    }
-    if (delayStatus && delayStatus !== 'ALL') {
-      filter.delayStatus = delayStatus;
-    }
-    if (supplier && supplier !== 'ALL') {
-      filter['supplier.name'] = supplier;
-    }
-    if (destination && destination !== 'ALL') {
-      filter['destination.city'] = destination;
-    }
-    if (dateFrom || dateTo) {
-      filter.createdAt = {};
-      if (dateFrom) filter.createdAt.$gte = new Date(dateFrom);
-      if (dateTo) filter.createdAt.$lte = new Date(dateTo);
-    }
-    if (search) {
-      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [
-        { shipmentId: regex },
-        { trackingNumber: regex },
-        { orderReference: regex },
-        { 'product.name': regex },
-        { 'destination.city': regex },
-        { 'destination.name': regex },
-        { 'vehicle.registration': regex },
-      ];
-    }
-
-    const allowedSortFields: Record<string, string> = {
-      eta: 'estimatedDelivery',
-      estimatedDelivery: 'estimatedDelivery',
-      expectedDelivery: 'expectedDelivery',
-      createdAt: 'createdAt',
-      updatedAt: 'updatedAt',
-      shipmentId: 'shipmentId',
-    };
-    const sortField = allowedSortFields[sortBy] || 'updatedAt';
-
-    const [shipments, total] = await Promise.all([
-      Shipment.find(filter)
-        .sort({ [sortField]: sortOrder })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      Shipment.countDocuments(filter),
-    ]);
+    const { shipments, total } = await Shipment.findMany({
+      driverId: req.user!.role === 'driver' ? req.user!.driverId || '__NONE__' : undefined,
+      status,
+      delayStatus,
+      supplier,
+      destination,
+      dateFrom,
+      dateTo,
+      search,
+      sortBy,
+      sortOrder,
+      page,
+      limit,
+    });
 
     res.json({
       success: true,

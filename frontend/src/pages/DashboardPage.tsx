@@ -285,7 +285,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     {
       label: 'Total Shipments',
       value: stats?.totalShipments ?? shipments.length,
-      sub: 'Persisted in MongoDB',
+      sub: 'Persisted in PostgreSQL',
       icon: Package,
       accent: 'bg-navy-50 text-navy-800',
     },

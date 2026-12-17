@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.local
+.pglite-data/
 .mongodb-binaries/
 *.log
 .DS_Store

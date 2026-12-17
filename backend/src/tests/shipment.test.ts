@@ -125,205 +125,208 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
     assert.equal(driverSim.status, 403);
   });
 
-  it('executes full lifecycle: create -> MongoDB save -> simulated GPS movement -> delay alert -> status transition -> delivery -> public safe tracking & socket reconnect', async () => {
+  it('executes full lifecycle: create -> PostgreSQL save -> simulated GPS movement -> delay alert -> status transition -> delivery -> public safe tracking & socket reconnect', async () => {
     const socket = createClient(baseUrl, {
       auth: { token: adminToken },
       transports: ['websocket'],
     });
+    const publicSocket = createClient(baseUrl, { transports: ['websocket'], autoConnect: false });
 
-    await waitForSocketEvent(socket, 'connect');
+    try {
+      await waitForSocketEvent(socket, 'connect');
 
-    // 1. Create a new shipment & verify socket shipment:created + MongoDB persistence
-    const createdPromise = waitForSocketEvent(socket, 'shipment:created');
-    const createRes = await apiJson(
-      '/api/shipments',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          orderReference: 'PO-TEST-9001',
-          product: {
-            name: 'A4 Copy Paper Executive',
-            category: 'Office Copy',
-            paperType: '90gsm Bright White',
-          },
-          quantity: 450,
-          unit: 'boxes',
-          priority: 'express',
-          supplierId: 'SUP-A',
-          originWarehouseId: 'WH-SCR-01',
-          destinationWarehouseId: 'WH-NYC-01',
-          vehicleRegistration: 'Truck DM-TRK-01',
-          driverName: 'Darryl Philbin',
-          driverPhone: '+1-570-555-0101',
-          dispatchDate: new Date().toISOString(),
-          expectedDelivery: new Date(Date.now() + 4 * 3600000).toISOString(),
-          internalNotes: 'CONFIDENTIAL_INTERNAL_TEST_NOTE',
-        }),
-      },
-      adminToken
-    );
+      // 1. Create a new shipment & verify socket shipment:created + PostgreSQL persistence
+      const createdPromise = waitForSocketEvent(socket, 'shipment:created');
+      const createRes = await apiJson(
+        '/api/shipments',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            orderReference: 'PO-TEST-9001',
+            product: {
+              name: 'A4 Copy Paper Executive',
+              category: 'Office Copy',
+              paperType: '90gsm Bright White',
+            },
+            quantity: 450,
+            unit: 'boxes',
+            priority: 'express',
+            supplierId: 'SUP-A',
+            originWarehouseId: 'WH-SCR-01',
+            destinationWarehouseId: 'WH-NYC-01',
+            vehicleRegistration: 'Truck DM-TRK-01',
+            driverName: 'Darryl Philbin',
+            driverPhone: '+1-570-555-0101',
+            dispatchDate: new Date().toISOString(),
+            expectedDelivery: new Date(Date.now() + 4 * 3600000).toISOString(),
+            internalNotes: 'CONFIDENTIAL_INTERNAL_TEST_NOTE',
+          }),
+        },
+        adminToken
+      );
 
-    assert.equal(createRes.status, 201);
-    const createdShipment = createRes.body.data.shipment;
-    assert.ok(createdShipment.shipmentId.startsWith('DM-SHP-'));
-    assert.ok(createdShipment.trackingNumber.startsWith('DM-2026-'));
+      assert.equal(createRes.status, 201);
+      const createdShipment = createRes.body.data.shipment;
+      assert.ok(createdShipment.shipmentId.startsWith('DM-SHP-'));
+      assert.ok(createdShipment.trackingNumber.startsWith('DM-2026-'));
 
-    const createdEvt = await createdPromise;
-    assert.equal(createdEvt.shipmentId, createdShipment.shipmentId);
+      const createdEvt = await createdPromise;
+      assert.equal(createdEvt.shipmentId, createdShipment.shipmentId);
 
-    // 2. Confirm saved in MongoDB
-    const inDb = await Shipment.findById(createdShipment._id).lean();
-    assert.ok(inDb);
-    assert.equal(inDb.orderReference, 'PO-TEST-9001');
-    const initialLat = inDb.currentLocation.lat;
-    const initialLng = inDb.currentLocation.lng;
+      // 2. Confirm saved in PostgreSQL
+      const inDb = await Shipment.findById(createdShipment._id);
+      assert.ok(inDb);
+      assert.equal(inDb.orderReference, 'PO-TEST-9001');
+      const initialLat = inDb.currentLocation.lat;
+      const initialLng = inDb.currentLocation.lng;
 
-    // Join targeted shipment room & public tracking room
-    socket.emit('join:shipment', createdShipment.shipmentId);
+      // Join targeted shipment room & public tracking room
+      socket.emit('join:shipment', createdShipment.shipmentId);
 
-    const publicSocket = createClient(baseUrl, { transports: ['websocket'] });
-    await waitForSocketEvent(publicSocket, 'connect');
-    publicSocket.emit('join:tracking', createdShipment.trackingNumber);
+      publicSocket.connect();
+      await waitForSocketEvent(publicSocket, 'connect');
+      publicSocket.emit('join:tracking', createdShipment.trackingNumber);
 
-    // 3. Start simulated GPS tracking & verify coordinates move and persist
-    const locPromise = waitForSocketEvent(socket, 'shipment:locationUpdated', 5000);
-    const publicLocPromise = waitForSocketEvent(publicSocket, 'shipment:locationUpdated', 5000);
-    const simStart = await apiJson(
-      `/api/shipments/${createdShipment._id}/simulation/start`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ intervalMs: 900, speedMultiplier: 2 }),
-      },
-      adminToken
-    );
-    assert.equal(simStart.status, 200);
-    assert.equal(simStart.body.data.shipment.trackingMode, 'simulated');
-    assert.equal(simStart.body.data.shipment.simulationState.active, true);
+      // 3. Start simulated GPS tracking & verify coordinates move and persist
+      const locPromise = waitForSocketEvent(socket, 'shipment:locationUpdated', 5000);
+      const publicLocPromise = waitForSocketEvent(publicSocket, 'shipment:locationUpdated', 5000);
+      const simStart = await apiJson(
+        `/api/shipments/${createdShipment._id}/simulation/start`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ intervalMs: 900, speedMultiplier: 2 }),
+        },
+        adminToken
+      );
+      assert.equal(simStart.status, 200);
+      assert.equal(simStart.body.data.shipment.trackingMode, 'simulated');
+      assert.equal(simStart.body.data.shipment.simulationState.active, true);
 
-    const locEvt = await locPromise;
-    assert.equal(locEvt.shipment.currentLocation.source, 'simulated');
-    assert.ok(
-      locEvt.shipment.currentLocation.lat !== initialLat ||
-        locEvt.shipment.currentLocation.lng !== initialLng
-    );
+      const locEvt = await locPromise;
+      assert.equal(locEvt.shipment.currentLocation.source, 'simulated');
+      assert.ok(
+        locEvt.shipment.currentLocation.lat !== initialLat ||
+          locEvt.shipment.currentLocation.lng !== initialLng
+      );
 
-    // Public room receives sanitized update without internalNotes or driver phone
-    const pubEvt = await publicLocPromise;
-    assert.equal((pubEvt.shipment as any).internalNotes, undefined);
-    assert.equal((pubEvt.shipment as any).driver, undefined);
+      // Public room receives sanitized update without internalNotes or driver phone
+      const pubEvt = await publicLocPromise;
+      assert.equal((pubEvt.shipment as any).internalNotes, undefined);
+      assert.equal((pubEvt.shipment as any).driver, undefined);
 
-    // Verify location persisted in MongoDB
-    const afterSimDb = await Shipment.findById(createdShipment._id).lean();
-    assert.ok(afterSimDb && afterSimDb.locationHistory.length >= 2);
+      // Verify location persisted in PostgreSQL
+      const afterSimDb = await Shipment.findById(createdShipment._id);
+      assert.ok(afterSimDb && afterSimDb.locationHistory.length >= 2);
 
-    // Pause and stop simulation cleanly
-    const simStop = await apiJson(
-      `/api/shipments/${createdShipment._id}/simulation/stop`,
-      { method: 'POST' },
-      adminToken
-    );
-    assert.equal(simStop.status, 200);
-    assert.equal(simStop.body.data.shipment.simulationState.active, false);
+      // Pause and stop simulation cleanly
+      const simStop = await apiJson(
+        `/api/shipments/${createdShipment._id}/simulation/stop`,
+        { method: 'POST' },
+        adminToken
+      );
+      assert.equal(simStop.status, 200);
+      assert.equal(simStop.body.data.shipment.simulationState.active, false);
 
-    // 4. Trigger delay & verify shipment:delayed + Notification creation
-    const delayEvtPromise = waitForSocketEvent(socket, 'shipment:delayed');
-    const notifEvtPromise = waitForSocketEvent(socket, 'notification:new');
-    const delayRes = await apiJson(
-      `/api/shipments/${createdShipment._id}/demo/trigger-delay`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ delayMinutes: 60, reason: 'Bridge closure test' }),
-      },
-      adminToken
-    );
-    assert.equal(delayRes.status, 200);
-    assert.equal(delayRes.body.data.shipment.delayStatus, 'Delayed');
-    assert.ok(delayRes.body.data.shipment.delayMinutes >= 55);
+      // 4. Trigger delay & verify shipment:delayed + Notification creation
+      const delayEvtPromise = waitForSocketEvent(socket, 'shipment:delayed');
+      const notifEvtPromise = waitForSocketEvent(socket, 'notification:new');
+      const delayRes = await apiJson(
+        `/api/shipments/${createdShipment._id}/demo/trigger-delay`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ delayMinutes: 60, reason: 'Bridge closure test' }),
+        },
+        adminToken
+      );
+      assert.equal(delayRes.status, 200);
+      assert.equal(delayRes.body.data.shipment.delayStatus, 'Delayed');
+      assert.ok(delayRes.body.data.shipment.delayMinutes >= 55);
 
-    const delayEvt = await delayEvtPromise;
-    assert.equal(delayEvt.shipmentId, createdShipment.shipmentId);
-    const notifEvt = await notifEvtPromise;
-    assert.equal(notifEvt.notification.shipmentId, createdShipment.shipmentId);
+      const delayEvt = await delayEvtPromise;
+      assert.equal(delayEvt.shipmentId, createdShipment.shipmentId);
+      const notifEvt = await notifEvtPromise;
+      assert.equal(notifEvt.notification.shipmentId, createdShipment.shipmentId);
 
-    const notifDb = await Notification.findOne({
-      shipmentId: createdShipment.shipmentId,
-      eventType: 'shipment:delayed',
-    }).lean();
-    assert.ok(notifDb);
+      const notifDb = await Notification.findOne({
+        shipmentId: createdShipment.shipmentId,
+        eventType: 'shipment:delayed',
+      });
+      assert.ok(notifDb);
 
-    // 5. Update status -> Out for Delivery -> Delivered, verify actualDelivery recorded
-    const statusEvtPromise = waitForSocketEvent(socket, 'shipment:statusUpdated');
-    const ofdRes = await apiJson(
-      `/api/shipments/${createdShipment._id}/status`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({
-          status: 'Out for Delivery',
-          location: 'Manhattan Local Terminal',
-          notes: 'Final-mile courier dispatched',
-        }),
-      },
-      adminToken
-    );
-    assert.equal(ofdRes.status, 200);
-    await statusEvtPromise;
+      // 5. Update status -> Out for Delivery -> Delivered, verify actualDelivery recorded
+      const statusEvtPromise = waitForSocketEvent(socket, 'shipment:statusUpdated');
+      const ofdRes = await apiJson(
+        `/api/shipments/${createdShipment._id}/status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: 'Out for Delivery',
+            location: 'Manhattan Local Terminal',
+            notes: 'Final-mile courier dispatched',
+          }),
+        },
+        adminToken
+      );
+      assert.equal(ofdRes.status, 200);
+      await statusEvtPromise;
 
-    const deliveredPromise = waitForSocketEvent(socket, 'shipment:delivered');
-    const delivRes = await apiJson(
-      `/api/shipments/${createdShipment._id}/status`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({
-          status: 'Delivered',
-          location: 'New York Distribution Center Dock 2',
-          notes: 'Signed by warehouse manager',
-        }),
-      },
-      adminToken
-    );
-    assert.equal(delivRes.status, 200);
-    assert.equal(delivRes.body.data.shipment.currentStatus, 'Delivered');
-    assert.ok(delivRes.body.data.shipment.actualDelivery);
-    assert.ok(delivRes.body.data.shipment.statusHistory.length >= 4);
-    await deliveredPromise;
+      const deliveredPromise = waitForSocketEvent(socket, 'shipment:delivered');
+      const delivRes = await apiJson(
+        `/api/shipments/${createdShipment._id}/status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: 'Delivered',
+            location: 'New York Distribution Center Dock 2',
+            notes: 'Signed by warehouse manager',
+          }),
+        },
+        adminToken
+      );
+      assert.equal(delivRes.status, 200);
+      assert.equal(delivRes.body.data.shipment.currentStatus, 'Delivered');
+      assert.ok(delivRes.body.data.shipment.actualDelivery);
+      assert.ok(delivRes.body.data.shipment.statusHistory.length >= 4);
+      await deliveredPromise;
 
-    // Verify cannot move Delivered back to In Transit without Admin Correction
-    const invalidRevert = await apiJson(
-      `/api/shipments/${createdShipment._id}/status`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'In Transit' }),
-      },
-      adminToken
-    );
-    assert.equal(invalidRevert.status, 400);
+      // Verify cannot move Delivered back to In Transit without Admin Correction
+      const invalidRevert = await apiJson(
+        `/api/shipments/${createdShipment._id}/status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'In Transit' }),
+        },
+        adminToken
+      );
+      assert.equal(invalidRevert.status, 400);
 
-    // 6. Verify public tracking REST endpoint exposes safe info only
-    const pubRes = await apiJson(`/api/shipments/tracking/${createdShipment.trackingNumber}`);
-    assert.equal(pubRes.status, 200);
-    const pubShp = pubRes.body.data.shipment;
-    assert.equal(pubShp.currentStatus, 'Delivered');
-    assert.ok(pubShp.actualDelivery);
-    assert.equal(pubShp.internalNotes, undefined);
-    assert.equal(pubShp.driver, undefined);
-    assert.equal(pubShp.supplier, undefined);
+      // 6. Verify public tracking REST endpoint exposes safe info only
+      const pubRes = await apiJson(`/api/shipments/tracking/${createdShipment.trackingNumber}`);
+      assert.equal(pubRes.status, 200);
+      const pubShp = pubRes.body.data.shipment;
+      assert.equal(pubShp.currentStatus, 'Delivered');
+      assert.ok(pubShp.actualDelivery);
+      assert.equal(pubShp.internalNotes, undefined);
+      assert.equal(pubShp.driver, undefined);
+      assert.equal(pubShp.supplier, undefined);
 
-    // 7. Test Socket.IO reconnection
-    socket.disconnect();
-    assert.equal(socket.connected, false);
-    const reconnected = waitForSocketEvent(socket, 'connect');
-    socket.connect();
-    await reconnected;
-    assert.equal(socket.connected, true);
+      // 7. Test Socket.IO reconnection
+      socket.disconnect();
+      assert.equal(socket.connected, false);
+      const reconnected = waitForSocketEvent(socket, 'connect');
+      socket.connect();
+      await reconnected;
+      assert.equal(socket.connected, true);
 
-    // 8. Verify live dashboard stats reflect delivered count
-    const statsRes = await apiJson('/api/shipments/stats', {}, adminToken);
-    assert.equal(statsRes.status, 200);
-    assert.ok(statsRes.body.data.totalShipments >= 17);
-    assert.ok(statsRes.body.data.delivered >= 5);
-
-    socket.disconnect();
-    publicSocket.disconnect();
+      // 8. Verify live dashboard stats reflect delivered count
+      const statsRes = await apiJson('/api/shipments/stats', {}, adminToken);
+      assert.equal(statsRes.status, 200);
+      assert.ok(statsRes.body.data.totalShipments >= 17);
+      assert.ok(statsRes.body.data.delivered >= 5);
+    } finally {
+      socket.disconnect();
+      publicSocket.disconnect();
+    }
   });
 
   it('supports Mode A Real GPS driver location updates, delay status distinction, and admin correction workflow', async () => {
