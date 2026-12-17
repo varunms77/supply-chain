@@ -253,9 +253,9 @@ class GpsSimulationService {
         timestamp: now,
       });
 
-      // Keep locationHistory bounded reasonably for document size while preserving full trail
-      if (shipment.locationHistory.length > 250) {
-        shipment.locationHistory = shipment.locationHistory.slice(-250);
+      // Keep locationHistory compact to avoid excessive pg_toast churn during simulation
+      if (shipment.locationHistory.length > 80) {
+        shipment.locationHistory = shipment.locationHistory.slice(-80);
       }
 
       shipment.simulationState.waypointIndex = nextIdx;

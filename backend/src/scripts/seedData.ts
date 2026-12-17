@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
+import { execSql } from '../config/database';
 import { User } from '../models/User';
 import { Supplier } from '../models/Supplier';
 import { Warehouse } from '../models/Warehouse';
@@ -79,14 +80,10 @@ export async function seedDatabase(options: { forceReset?: boolean } = {}) {
 
   if (options.forceReset) {
     gpsSimulationService.stopAll();
-    // Delete child tables before parent tables to satisfy PostgreSQL foreign keys
-    await Notification.deleteMany();
-    await Shipment.deleteMany();
-    await Driver.deleteMany();
-    await Vehicle.deleteMany();
-    await Warehouse.deleteMany();
-    await Supplier.deleteMany();
-    await User.deleteMany();
+    // Truncate tables cleanly to reclaim pg_toast and heap pages
+    await execSql(
+      'TRUNCATE TABLE notifications, shipments, drivers, vehicles, warehouses, suppliers, users CASCADE;'
+    );
   }
 
   // 1. Seed Users (Admin, Dispatcher, Driver)

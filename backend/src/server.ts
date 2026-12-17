@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env';
-import { connectDatabase, getDatabaseMode } from './config/database';
+import { connectDatabase, disconnectDatabase, getDatabaseMode } from './config/database';
 import { initSocketServer } from './services/socketService';
 import { seedDatabase } from './scripts/seedData';
 import authRoutes from './routes/authRoutes';
@@ -62,12 +62,17 @@ async function start() {
     );
   });
 
-  const shutdown = () => {
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     gpsSimulationService.stopAll();
-    httpServer.close(() => process.exit(0));
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+    await disconnectDatabase().catch(() => {});
+    process.exit(0);
   };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', () => void shutdown());
+  process.on('SIGTERM', () => void shutdown());
 }
 
 if (require.main === module) {
