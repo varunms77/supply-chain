@@ -9,7 +9,9 @@ import { POSTGRES_SCHEMA_SQL } from '../db/schema';
 let pgPool: Pool | null = null;
 let pgliteClient: PGlite | null = null;
 let activeDbMode: 'postgres' | 'pglite' = 'postgres';
+let activePgLiteDir: string | undefined;
 let pgliteMutex: Promise<any> = Promise.resolve();
+let isRecoveringPgLite = false;
 
 export function getDatabaseMode(): 'postgres' | 'pglite' {
   return activeDbMode;
@@ -44,9 +46,27 @@ function isToastOrStorageCorruption(err: unknown): boolean {
     msg.includes('missing chunk number') ||
     msg.includes('pg_toast') ||
     msg.includes('unexpected chunk number') ||
-    msg.includes('could not open file')
+    msg.includes('could not open file') ||
+    msg.includes('base/1/')
   );
 }
+
+const PROBE_TABLES = [
+  'SELECT id FROM users LIMIT 1',
+  'SELECT id FROM suppliers LIMIT 1',
+  'SELECT id FROM warehouses LIMIT 1',
+  'SELECT id FROM vehicles LIMIT 1',
+  'SELECT id FROM drivers LIMIT 1',
+  'SELECT id, shipment_id, route, status_history, location_history FROM shipments LIMIT 100',
+  'SELECT id FROM notifications LIMIT 10',
+  'SELECT id, supplier_ids FROM inventory_items LIMIT 20',
+  'SELECT id FROM inventory_transactions LIMIT 20',
+  'SELECT id FROM demand_history LIMIT 20',
+  'SELECT id, daily_series FROM stock_forecasts LIMIT 20',
+  'SELECT id, supplier_evaluation FROM reorder_recommendations LIMIT 20',
+  'SELECT id FROM stock_alerts LIMIT 20',
+  'SELECT id FROM replenishment_requests LIMIT 20',
+];
 
 async function openAndVerifyPgLite(dataDir?: string): Promise<PGlite> {
   const initClient = async (dir?: string) => {
@@ -54,13 +74,17 @@ async function openAndVerifyPgLite(dataDir?: string): Promise<PGlite> {
       fs.mkdirSync(dir, { recursive: true });
     }
     const client = dir ? new PGlite(dir) : new PGlite();
-    await client.waitReady;
-    await client.exec(POSTGRES_SCHEMA_SQL);
-    // Probe TOASTed JSONB columns to catch any corrupted pg_toast chunks at startup
-    await client.query(
-      'SELECT id, shipment_id, route, status_history, location_history FROM shipments LIMIT 100'
-    );
-    return client;
+    try {
+      await client.waitReady;
+      await client.exec(POSTGRES_SCHEMA_SQL);
+      for (const probeSql of PROBE_TABLES) {
+        await client.query(probeSql);
+      }
+      return client;
+    } catch (err) {
+      await client.close().catch(() => {});
+      throw err;
+    }
   };
 
   try {
@@ -77,34 +101,109 @@ async function openAndVerifyPgLite(dataDir?: string): Promise<PGlite> {
   }
 }
 
+let reseedPromise: Promise<void> | null = null;
+
+async function recoverPgLiteStoreUnsafe(err: unknown): Promise<void> {
+  console.warn(
+    `[DB] Runtime PGlite storage error (${(err as Error)?.message || err}). Recreating clean PGlite store...`
+  );
+  if (pgliteClient) {
+    const old = pgliteClient;
+    pgliteClient = null;
+    await old.close().catch(() => {});
+  }
+  if (activePgLiteDir) {
+    fs.rmSync(activePgLiteDir, { recursive: true, force: true });
+  }
+  pgliteClient = await openAndVerifyPgLite(activePgLiteDir);
+}
+
+async function ensureSeededAfterRecovery(): Promise<void> {
+  if (reseedPromise) {
+    return reseedPromise;
+  }
+  reseedPromise = (async () => {
+    isRecoveringPgLite = true;
+    try {
+      const { seedDatabase } = await import('../scripts/seedData');
+      await seedDatabase({ forceReset: false });
+    } finally {
+      isRecoveringPgLite = false;
+      reseedPromise = null;
+    }
+  })();
+  return reseedPromise;
+}
+
 export async function query<T extends Record<string, any> = any>(
   sql: string,
-  params: any[] = []
+  params: any[] = [],
+  attempt = 0
 ): Promise<{ rows: T[]; rowCount: number }> {
   if (pgPool) {
     const res = await pgPool.query<T>(sql, params);
     return { rows: res.rows, rowCount: res.rowCount ?? res.rows.length };
   }
   if (pgliteClient) {
-    const client = pgliteClient;
-    return withPgLiteLock(async () => {
-      const res = await client.query<T>(sql, params);
-      return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+    let recovered = false;
+    const result = await withPgLiteLock(async () => {
+      const client = pgliteClient;
+      if (!client) {
+        throw new Error('PostgreSQL database is not connected.');
+      }
+      try {
+        const res = await client.query<T>(sql, params);
+        return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+      } catch (err) {
+        if (attempt === 0 && !isRecoveringPgLite && isToastOrStorageCorruption(err)) {
+          await recoverPgLiteStoreUnsafe(err);
+          recovered = true;
+          return null;
+        }
+        throw err;
+      }
     });
+
+    if (recovered) {
+      await ensureSeededAfterRecovery();
+      return query<T>(sql, params, attempt + 1);
+    }
+    if (result) {
+      return result;
+    }
   }
   throw new Error('PostgreSQL database is not connected.');
 }
 
-export async function execSql(sql: string): Promise<void> {
+export async function execSql(sql: string, attempt = 0): Promise<void> {
   if (pgPool) {
     await pgPool.query(sql);
     return;
   }
   if (pgliteClient) {
-    const client = pgliteClient;
-    return withPgLiteLock(async () => {
-      await client.exec(sql);
+    let recovered = false;
+    await withPgLiteLock(async () => {
+      const client = pgliteClient;
+      if (!client) {
+        throw new Error('PostgreSQL database is not connected.');
+      }
+      try {
+        await client.exec(sql);
+      } catch (err) {
+        if (attempt === 0 && !isRecoveringPgLite && isToastOrStorageCorruption(err)) {
+          await recoverPgLiteStoreUnsafe(err);
+          recovered = true;
+          return;
+        }
+        throw err;
+      }
     });
+
+    if (recovered) {
+      await ensureSeededAfterRecovery();
+      return execSql(sql, attempt + 1);
+    }
+    return;
   }
   throw new Error('PostgreSQL database is not connected.');
 }
@@ -136,6 +235,7 @@ export async function connectDatabase(): Promise<void> {
     }
 
     const dataDir = resolvePgLiteDataDir();
+    activePgLiteDir = dataDir;
     console.warn(
       `[DB] External PostgreSQL unavailable (${(err as Error).message}). Starting embedded PGlite PostgreSQL engine${
         dataDir ? ` (${dataDir})` : ' (in-memory)'
