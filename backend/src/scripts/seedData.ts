@@ -13,25 +13,51 @@ import { computeDelayEvaluation } from '../services/delayDetectionService';
 import { DelayStatus, DeliveryPriority, ShipmentStatus } from '../types/shipment';
 
 export async function ensureDefaultUsers() {
-  const passwordHash = await bcrypt.hash('dundermifflin123', 10);
+  const dmHash = await bcrypt.hash('dundermifflin123', 10);
+  const adminHash = await bcrypt.hash('Admin@123', 10);
+  const dispatchHash = await bcrypt.hash('Dispatch@123', 10);
+  const driverHash = await bcrypt.hash('Driver@123', 10);
+
   await User.ensureSeeded([
     {
+      email: 'admin@paperflow.ai',
+      passwordHash: adminHash,
+      name: 'PaperFlow Admin',
+      role: 'admin',
+      active: true,
+    },
+    {
+      email: 'dispatcher@paperflow.ai',
+      passwordHash: dispatchHash,
+      name: 'PaperFlow Dispatcher',
+      role: 'dispatcher',
+      active: true,
+    },
+    {
+      email: 'driver@paperflow.ai',
+      passwordHash: driverHash,
+      name: 'PaperFlow Driver',
+      role: 'driver',
+      driverId: 'DRV-001',
+      active: true,
+    },
+    {
       email: 'michael.scott@dundermifflin.com',
-      passwordHash,
+      passwordHash: dmHash,
       name: 'Michael Scott (Regional Manager)',
       role: 'admin',
       active: true,
     },
     {
       email: 'dwight.schrute@dundermifflin.com',
-      passwordHash,
+      passwordHash: dmHash,
       name: 'Dwight Schrute (Logistics Ops)',
       role: 'dispatcher',
       active: true,
     },
     {
       email: 'darryl.philbin@dundermifflin.com',
-      passwordHash,
+      passwordHash: dmHash,
       name: 'Darryl Philbin (Lead Driver)',
       role: 'driver',
       driverId: 'DRV-001',

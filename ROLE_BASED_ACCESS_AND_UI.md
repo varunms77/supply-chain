@@ -8,9 +8,12 @@ This document defines the strict **UI visibility**, **API authorization**, **fie
 
 | Role | Account Name | Email | Password | Scope |
 |---|---|---|---|---|
-| **Admin** | Michael Scott | `michael.scott@dundermifflin.com` | `dundermifflin123` | Full executive & system-wide access |
-| **Dispatcher** | Dwight Schrute | `dwight.schrute@dundermifflin.com` | `dundermifflin123` | Fleet dispatch & operational control (no admin overrides or PII) |
-| **Driver** | Darryl Philbin | `darryl.philbin@dundermifflin.com` | `dundermifflin123` | Assigned loads only (`DRV-001`) + Mode A Real GPS |
+| **Admin** | PaperFlow Admin | `admin@paperflow.ai` | `Admin@123` | Full executive & system-wide access |
+| **Admin (Alt)** | Michael Scott | `michael.scott@dundermifflin.com` | `dundermifflin123` | Full executive & system-wide access |
+| **Dispatcher** | PaperFlow Dispatcher | `dispatcher@paperflow.ai` | `Dispatch@123` | Fleet dispatch & operational control (no admin overrides or PII) |
+| **Dispatcher (Alt)** | Dwight Schrute | `dwight.schrute@dundermifflin.com` | `dundermifflin123` | Fleet dispatch & operational control (no admin overrides or PII) |
+| **Driver** | PaperFlow Driver | `driver@paperflow.ai` | `Driver@123` | Assigned loads only (`DRV-001`) + Mode A Real GPS |
+| **Driver (Alt)** | Darryl Philbin | `darryl.philbin@dundermifflin.com` | `dundermifflin123` | Assigned loads only (`DRV-001`) + Mode A Real GPS |
 | **Public Customer** | Anonymous / Customer | *(No login required)* | — | `/track/DM-2026-0001` safe tracking portal only |
 
 ---

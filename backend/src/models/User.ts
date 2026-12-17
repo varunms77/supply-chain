@@ -116,7 +116,11 @@ export const User = {
       await query(
         `INSERT INTO users (id, email, password_hash, name, role, driver_id, active)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (email) DO NOTHING`,
+         ON CONFLICT (email) DO UPDATE SET
+           password_hash = EXCLUDED.password_hash,
+           role = EXCLUDED.role,
+           driver_id = EXCLUDED.driver_id,
+           active = TRUE`,
         [
           id,
           item.email.toLowerCase().trim(),

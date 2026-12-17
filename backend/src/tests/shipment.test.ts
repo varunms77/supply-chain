@@ -485,5 +485,16 @@ describe('PaperFlow AI — End-to-End Real-Time Shipment Lifecycle', () => {
     });
     assert.equal(loginRes.status, 200);
     assert.ok(loginRes.body.data.token);
+
+    // Primary PaperFlow Admin account works
+    const pfAdminRes = await apiJson('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'admin@paperflow.ai',
+        password: 'Admin@123',
+      }),
+    });
+    assert.equal(pfAdminRes.status, 200);
+    assert.equal(pfAdminRes.body.data.user.role, 'admin');
   });
 });

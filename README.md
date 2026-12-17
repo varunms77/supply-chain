@@ -57,7 +57,7 @@ npm run test:backend
 
 See [ROLE_BASED_ACCESS_AND_UI.md](./ROLE_BASED_ACCESS_AND_UI.md) for the full RBAC and field-visibility matrix.
 
-- **Admin**: `michael.scott@dundermifflin.com` / `dundermifflin123`
-- **Dispatcher**: `dwight.schrute@dundermifflin.com` / `dundermifflin123`
-- **Driver (Mode A Real GPS)**: `darryl.philbin@dundermifflin.com` / `dundermifflin123`
+- **Admin (Primary)**: `admin@paperflow.ai` / `Admin@123` (or `michael.scott@dundermifflin.com` / `dundermifflin123`)
+- **Dispatcher**: `dispatcher@paperflow.ai` / `Dispatch@123` (or `dwight.schrute@dundermifflin.com` / `dundermifflin123`)
+- **Driver (Mode A Real GPS)**: `driver@paperflow.ai` / `Driver@123` (or `darryl.philbin@dundermifflin.com` / `dundermifflin123`)
 - **Public Customer Tracking**: `/track/DM-2026-0001` (no login required)
